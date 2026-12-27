@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from pathlib import Path
+import os
+import tempfile
 from typing import Optional
 
 from para.convert import zg_to_unicode
@@ -45,6 +47,12 @@ def convert_file(
     """
     input_p = Path(input_path)
     handler = get_handler(input_p)
+    if not isinstance(handler, PlainTextHandler) and not output_path:
+        raise ValueError("Office documents require --output; the input is never overwritten automatically.")
+    if output_path and Path(output_path).resolve()==input_p.resolve():
+        raise ValueError("Choose a separate output path to protect the original file.")
+    if not isinstance(handler, PlainTextHandler) and Path(output_path).suffix.lower()!=input_p.suffix.lower():
+        raise ValueError("Office output must keep the original extension to preserve format.")
 
     # Create converter function
     def converter(text: str) -> str:
@@ -55,15 +63,25 @@ def convert_file(
         data = handler.read(input_p, encoding=encoding)
         converted = converter(data)
         if output_path:
-            Path(output_path).write_text(converted, encoding=encoding)
+            target=Path(output_path)
+            fd,tmp=tempfile.mkstemp(dir=target.parent,suffix=target.suffix)
+            os.close(fd)
+            try:
+                Path(tmp).write_text(converted,encoding=encoding)
+                os.replace(tmp,target)
+            finally:
+                Path(tmp).unlink(missing_ok=True)
         return converted
     else:
-        # Binary formats require output path
-        if not output_path:
-            output_path = input_path  # Overwrite in place
-
-        handler.convert(input_p, Path(output_path), converter)
-
-        # Return text content for display
-        return handler.read(Path(output_path))
-
+        # Convert to a temporary sibling, validate it, then atomically replace
+        # the destination. On failure neither source nor old destination changes.
+        target=Path(output_path)
+        fd,tmp=tempfile.mkstemp(dir=target.parent,suffix=target.suffix)
+        os.close(fd)
+        try:
+            handler.convert(input_p,Path(tmp),converter)
+            text=handler.read(Path(tmp))
+            os.replace(tmp,target)
+            return text
+        finally:
+            Path(tmp).unlink(missing_ok=True)

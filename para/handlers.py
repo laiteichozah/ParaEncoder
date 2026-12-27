@@ -46,12 +46,12 @@ PLAIN_TEXT_EXTENSIONS = {
     # Subtitles
     ".srt", ".vtt", ".sub",
     # Translation
-    ".po", ".pot",
+    ".po", ".pot", ".arb", ".xlf", ".xliff", ".sdlxliff", ".resx", ".tmx", ".tbx", ".mjs", ".cjs", ".strings", ".ftl",
     # Other
     ".texi", ".man", ".nfo", ".readme",
 }
 
-DOCX_EXTENSIONS = {".docx", ".docm"}
+DOCX_EXTENSIONS = {".docx"}
 XLSX_EXTENSIONS = {".xlsx", ".xlsm"}
 ODT_EXTENSIONS = {".odt"}
 RTF_EXTENSIONS = {".rtf"}
@@ -174,7 +174,7 @@ class XlsxHandler(FileHandler):
             )
 
     def read(self, path: Path) -> str:
-        wb = openpyxl.load_workbook(str(path), data_only=True)
+        wb = openpyxl.load_workbook(str(path), data_only=True, keep_vba=path.suffix.lower()==".xlsm")
         lines = []
         for sheet in wb.worksheets:
             for row in sheet.iter_rows():
@@ -190,20 +190,14 @@ class XlsxHandler(FileHandler):
         converter: Callable[[str], str],
     ) -> None:
         # Load workbook preserving everything (images, charts, etc.)
-        wb = openpyxl.load_workbook(str(input_path))
+        wb = openpyxl.load_workbook(str(input_path), keep_vba=input_path.suffix.lower()==".xlsm")
 
         for sheet in wb.worksheets:
             # Convert regular cell values
             for row in sheet.iter_rows():
                 for cell in row:
-                    if cell.value and isinstance(cell.value, str):
+                    if cell.data_type != "f" and cell.value and isinstance(cell.value, str):
                         cell.value = converter(cell.value)
-
-            # Convert merged cell values (they're stored in the top-left cell)
-            for merged_range in sheet.merged_cells.ranges:
-                cell = sheet.cell(merged_range.min_row, merged_range.min_col)
-                if cell.value and isinstance(cell.value, str):
-                    cell.value = converter(cell.value)
 
             # Convert comments
             for row in sheet.iter_rows():
@@ -225,13 +219,7 @@ class XlsxHandler(FileHandler):
                 if sheet.oddFooter.center.text:
                     sheet.oddFooter.center.text = converter(sheet.oddFooter.center.text)
 
-        # Convert sheet names
-        for sheet in wb.worksheets:
-            original_title = sheet.title
-            converted_title = converter(original_title)
-            if converted_title != original_title:
-                sheet.title = converted_title
-
+        # Preserve sheet names and formulas: renaming sheets could break references.
         wb.save(str(output_path))
 
     @staticmethod
@@ -251,25 +239,19 @@ class OdtHandler(FileHandler):
 
     def _get_text_elements(self, element):
         """Recursively get all text elements."""
-        from odf.text import P, H, Span
         from odf.element import Text
 
         elements = []
         for child in element.childNodes:
-            if isinstance(child, (P, H, Span)):
-                elements.extend(self._get_text_elements(child))
-            elif isinstance(child, Text):
+            if isinstance(child, Text):
                 elements.append(child)
-            elif hasattr(child, 'childNodes'):
+            elif hasattr(child, "childNodes"):
                 elements.extend(self._get_text_elements(child))
         return elements
 
     def read(self, path: Path) -> str:
         doc = odf_load(str(path))
-        text_content = []
-        for para in doc.getElementsByType(odf_text.P):
-            text_content.append(str(para))
-        return "\n".join(text_content)
+        return "\n".join(node.data for node in self._get_text_elements(doc.body))
 
     def convert(
         self,
@@ -297,6 +279,8 @@ def get_handler(path: Path) -> FileHandler:
     path = Path(path)
     suffix = path.suffix.lower()
 
+    if suffix==".docm":
+        raise ValueError("Macro-enabled Word files are not supported safely; use a .docx copy.")
     if suffix in DOCX_EXTENSIONS:
         return DocxHandler()
     elif suffix in XLSX_EXTENSIONS:

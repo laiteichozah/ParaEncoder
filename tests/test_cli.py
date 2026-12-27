@@ -19,8 +19,12 @@ def run_cli(args: List[str], input_text: str) -> str:
 
 
 def test_cli_detect_reports_zawgyi():
-    output = run_cli(["detect"], "\u106A")
+    output = run_cli(["detect"], "ေတာင္")
     assert "zawgyi" in output
+
+
+def test_cli_detect_ambiguous_extended_character():
+    assert run_cli(["detect"], "\u106A") == "unknown\n"
 
 
 def test_cli_convert_stdin():

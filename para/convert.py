@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Iterable
 
-from para.detect import detect_encoding, is_zawgyi
+from para.detect import MYANMAR_RUN, detect_run
 from para.normalize import normalize_unicode
 from para.rules import ZAWGYI_TO_UNICODE_RULES
 
@@ -32,15 +32,18 @@ def zg_to_unicode(text: str, *, normalize: bool = True, force: bool = False) -> 
     if not text:
         return ""
 
-    # Hard guard: never modify non-Zawgyi input (contract guarantee).
-    if not force and detect_encoding(text) != "zawgyi":
-        return text
+    def convert_run(value: str) -> str:
+        for pattern, repl in _COMPILED_RULES:
+            value = pattern.sub(repl, value)
+        return normalize_unicode(value) if normalize else value
 
-    converted = text
-    for pattern, repl in _COMPILED_RULES:
-        converted = pattern.sub(repl, converted)
+    if force:
+        # Explicit legacy workflow; caller accepts possible mixed-script damage.
+        return convert_run(text)
 
-    if normalize:
-        converted = normalize_unicode(converted)
-
-    return converted
+    # Preserve spaces, punctuation and all runs that are Unicode or ambiguous.
+    return MYANMAR_RUN.sub(
+        lambda match: convert_run(match.group())
+        if detect_run(match.group()) == "zawgyi" else match.group(),
+        text,
+    )
