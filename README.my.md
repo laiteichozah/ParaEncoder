@@ -1,114 +1,173 @@
 # ParaEncoder
 
-[English](README.md) | မြန်မာ
+**ကိုယ်ရေးအချက်အလက် လုံခြုံရေးကို ဦးစားပေးသော မြန်မာစာ ဇော်ဂျီ → Unicode ပြောင်းလဲရေးကိရိယာ။** ဖိုင်နှင့် စာသားများကို server ဆီ မပို့ဘဲ ကိုယ့်စက်တွင်သာ ပြောင်းလဲနိုင်ပါသည်။
 
-**မြန်မာစာ Zawgyi မှ Unicode သို့ လုံခြုံစိတ်ချစွာ ပြောင်းလဲနိုင်ရန် ဖန်တီးထားသော အခမဲ့ Open Source Python tool ဖြစ်ပါသည်။**
+[![PyPI](https://img.shields.io/pypi/v/paraencoder)](https://pypi.org/project/paraencoder/) [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE) · [English](README.md) · [နောက်ဆုံး Release](https://github.com/laiteichozah/ParaEncoder/releases/latest)
 
-ဖန်တီးသူ - [လိုင်သိန်း (Laitei)](https://laitei.dev)
+ဖန်တီးသူ – [လိုင်သိန်း (Laitei)](https://laitei.dev)။ အခမဲ့ Open Source ဖြစ်ပါသည်။
 
-## အရေးကြီးသော ဘာသာစကားဆိုင်ရာ ကန့်သတ်ချက်
+## ဘာကြောင့် ParaEncoder ကို ရွေးချယ်သင့်သလဲ
 
-ParaEncoder သည် မြန်မာဘာသာစကားအတွက် Zawgyi → Unicode ပြောင်းလဲရန် အဓိက ရည်ရွယ်ပါသည်။ ရှမ်း၊ မွန်၊ ကရင်၊ ပိုးကရင်နှင့် အခြား မြန်မာအက္ခရာစနစ် အသုံးပြုသည့် ဘာသာစကားများကို အပြည့်အဝ ပံ့ပိုးနိုင်ခြင်း မရှိသေးပါ။ ဆက်လက်ဖွံ့ဖြိုးလျက်ရှိပြီး ပံ့ပိုးမှု တိုးတက်လာစေရန် ကြိုးစားနေပါသည်။ မသေချာသော စာသားကို အတင်းပြောင်းခြင်း မပြုဘဲ ကိုယ်တိုင်စစ်ဆေးရန် သတိပေးပါမည်။
+AI ကိရိယာများနှင့် အွန်လိုင်း converter များလည်း ဇော်ဂျီစာကို ပြောင်းပေးနိုင်ပါသည်။ သို့သော် လျှို့ဝှက်စာရွက်စာတမ်းများ ကိုင်တွယ်ရသူ သို့မဟုတ် ကိုယ်ပိုင်ဖိုင်များကို ကိုယ့်စက်ထဲတွင်သာ ထားချင်သူများအတွက် **ParaEncoder ကို local တွင် အသုံးပြုရန် အကြံပြုပါသည်။** ဖိုင်များကို အွန်လိုင်းဝန်ဆောင်မှုဆီ တင်စရာမလိုဘဲ မိမိစက်ထဲတွင် ပြောင်းလဲနိုင်ပြီး conversion အတွင်း telemetry နှင့် network request မပို့ပါ။ ပုံမှန် local conversion အတွက် AI service သို့မဟုတ် account မလိုအပ်ပါ။
 
-## Privacy
+| အားသာချက် | အသုံးဝင်ပုံ |
+| --- | --- |
+| 🔒 Data safety | မူရင်းဖိုင်ကို ထိန်းထားပြီး ရှိပြီးသား output အစားထိုးရန် အတည်ပြုခိုင်းပါသည်။ |
+| 📁 Batch conversion | Folder တစ်ခုလုံး၊ subfolder များအပါအဝင် တစ်ခါတည်း Preview/Convert လုပ်နိုင်ပါသည်။ |
+| 📄 ဖိုင်အမျိုးအစားများ | Word၊ Excel၊ PowerPoint၊ ODT နှင့် စာသားဖိုင် စုစုပေါင်း extension ၇၂ မျိုး။ |
+| 🧭 အသုံးပြုရလွယ်ကူမှု | Command မမှတ်မိလည်း နံပါတ်ရွေးချယ်သည့် Guided Mode သုံးနိုင်ပါသည်။ |
+| 🔎 အရည်အသွေး | မပြောင်းမီ Preview၊ ပြောင်းပြီး Quality Check နှင့် Manual Review နေရာအတိအကျ ဖော်ပြနိုင်ပါသည်။ |
+| ⚙️ မိမိလိုအပ်သလို ရွေးချယ်နိုင်မှု | Python API၊ Local REST API၊ လိုအပ်သည့် package များနှင့် opt-in History ပါဝင်ပါသည်။ |
 
 > [!CAUTION]
-> ParaEncoder ကို local တွင် အသုံးပြုပါက conversion အတွင်း telemetry မပို့ပါ၊ ဖိုင်နှင့် စာသားကို server ဆီ မတင်ပါ။ သို့သော် ParaEncoder ကို အသုံးပြုသည့် အခြား website သို့မဟုတ် hosted API များက data သိမ်းဆည်းနိုင်ပါသည်။ **အရေးကြီးသော Office စာရွက်စာတမ်းများကို website/server ပေါ်သို့ upload မလုပ်ဘဲ local တွင် pip install လုပ်ပြီး အသုံးပြုပါ။**
+> ParaEncoder ကို local တွင်အသုံးပြုပါက conversion အတွင်း telemetry မပို့ဘဲ စက်တွင်း၌သာ လုပ်ဆောင်ပါသည်။ သို့သော် အခြား website သို့မဟုတ် hosted API များက input ကို သိမ်းဆည်းနိုင်ပါသည်။ **လျှို့ဝှက် Office ဖိုင်များကို အွန်လိုင်းပေါ် မတင်ဘဲ ParaEncoder ကို pip ဖြင့် local install လုပ်ပြီး သုံးပါ။** အရေးကြီးဖိုင်များကို backup ယူထားပါ။ စာရွက်ပုံစံအားလုံး တစ်ထပ်တည်းကျန်မည်ဟု အာမမခံပါ။
 
-## Install နှင့် အသုံးပြုနည်း
+> [!IMPORTANT]
+> မြန်မာဘာသာစကား ဇော်ဂျီ → Unicode ပြောင်းရန် အဓိကရည်ရွယ်ပါသည်။ ရှမ်း၊ မွန်၊ ကရင်၊ ပိုးကရင် နှင့် အခြား မြန်မာအက္ခရာ အသုံးပြုသည့် ဘာသာစကားများကို အပြည့်အဝ ထောက်ပံ့ခြင်း မရှိသေးပါ။ မသေချာသောစာသားကို မပြောင်းဘဲ ကိုယ်တိုင်ပြန်စစ်ရန် သတိပေးပါမည်။ တိုင်းရင်းသားစာများ ပိုမိုပံ့ပိုးနိုင်ရန် ဆက်လက်ကြိုးစားနေပါသည်။
 
-~~~sh
-pip install paraencoder
-~~~
+## စတင်အသုံးပြုနည်း
 
-Word၊ Excel၊ ODT၊ translation verification နှင့် REST API ပါ အားလုံးသုံးရန်:
+Python 3.9 နှင့်အထက် လိုအပ်ပါသည်။
 
-~~~sh
-pip install "paraencoder[all]"
+```sh
+pip install --upgrade paraencoder
 para
-~~~
-
-1. Command-line mode
-2. Guided interactive mode (default)
-
-Guided mode တွင် နံပါတ်ဖြင့် ရွေးချယ်နိုင်ပြီး F နှိပ်၍ ဖိုင်များကို ကြည့်ရှုရွေးချယ်နိုင်ပါသည်။ မပြောင်းမီ preview ကြည့်ပြီး သီးခြား output file ရွေးချယ်နိုင်ပါသည်။
-
-## အဓိက Features
-
-- Zawgyi၊ Unicode နှင့် မသေချာသော စာသား ခွဲခြားသတ်မှတ်မှု။
-- Zawgyi သာ Unicode သို့ ပြောင်းလဲပေးခြင်း။
-- Plain text၊ CSV၊ TSV၊ PO၊ JSON၊ XML၊ XLIFF၊ YAML နှင့် JavaScript စစ်ဆေးမှု။
-- Word .docx၊ Excel .xlsx/.xlsm နှင့် ODT ဖိုင်များ။
-- Preview/Dry-run၊ folder တစ်ခုလုံး Batch Conversion နှင့် JSON report။
-- Unicode ရှိပြီးသားစာ၊ မြန်မာစာမပါသောဖိုင်နှင့် မသေချာသော တိုင်းရင်းသားစာကို report တွင် သီးခြားပြသမှု။
-- Python API နှင့် local REST API။
-
-## CLI ဥပမာ
-
-~~~sh
-para verify --input locale.po
-para preview --input input.docx
-para convert --input input.docx --output output.docx
-para batch --input ./documents --recursive --dry-run
-para batch --input ./documents --output ./converted --recursive
-para serve --port 8000
-~~~
-
-## Documentation
-
-- [မြန်မာ အသုံးပြုနည်း](docs/USER_GUIDE.my.md) · [English](docs/USER_GUIDE.md)
-- [မြန်မာ Python နှင့် REST API လမ်းညွှန်](docs/API.my.md) · [English](docs/API.md)
-- [Changelog](CHANGELOG.md)
-- [Bug report / feature request](https://github.com/laiteichozah/ParaEncoder/issues)
-
-## ပံ့ပိုးမှု
-
-ParaEncoder ကို အခမဲ့ အသုံးပြုနိုင်ပါသည်။ လှူဒါန်းလိုပါက [Buy Me a Coffee](https://buymeacoffee.com/laitei) မှတစ်ဆင့် ပံ့ပိုးနိုင်ပါသည်။
-
-<a href="https://buymeacoffee.com/laitei"><img src="docs/assets/support-qr.png" width="184" alt="ပံ့ပိုးလိုပါက QR Scan ဖတ်ပါ"></a>
-
-**License:** MIT
-
-
-## v0.2.3 Office ဖိုင်ပြောင်းလဲမှု ပြင်ဆင်ချက်
-
-Word (.docx)၊ Excel (.xlsx/.xlsm) နှင့် ODT ဖိုင်များတွင် သတ်မှတ်ထားသော Zawgyi font ကို စာသား encoding စစ်ဆေးရာတွင် ထပ်ဆင့်အချက်အလက်အဖြစ် သုံးထားပါသည်။ ပြောင်းပြီးသော legacy font နေရာများတွင် Noto Sans Myanmar Unicode font ကို သတ်မှတ်ပေးပါသည်။ Font သည် encoding အတိအကျကို အမြဲမဖော်ပြနိုင်ပါ။ သို့ဖြစ်၍ ရောနှောနေသောစာသားနှင့် တိုင်းရင်းသားစာများကို preview ကြည့်ပြီး ကိုယ်တိုင်ပြန်လည်စစ်ဆေးပါ။
-
-Word နှင့် ODT တွင် XML စာသားနှင့် font/style အချက်အလက်များကိုသာ ပြင်ဆင်၍ မသက်ဆိုင်သော ဖိုင်အပိုင်းများကို မူရင်းအတိုင်း ထိန်းသိမ်းထားပါသည်။ Excel တွင် formula များကို မပြောင်းဘဲ cell font နှင့် ပုံစံများကို ထိန်းသိမ်းပါသည်။ စာကြောင်းအရှည်၊ font နှင့် စာမျက်နှာအကွာအဝေး အနည်းငယ်ကွာနိုင်ပါသည်။ ရှုပ်ထွေးသော embedded object နှင့် VBA macro များကို အသုံးမပြုမီ သီးခြားစစ်ဆေးပါ။
-
-Termux တွင် lxml ကို compile လုပ်နေပါက:
-
-```bash
-pkg install python-lxml
-pip install --upgrade "paraencoder[office]"
 ```
 
-Office မလိုလျှင် `pip install --upgrade paraencoder` သုံးပါ။ REST API ပါသည့် `[all]` extras တွင် Android/Termux အတွက် Rust build လိုအပ်နိုင်ပါသည်။ လိုသော extras ကိုသာ ရွေးပါ။
+မိမိလိုအပ်သည့် အပိုင်းကိုသာ ထည့်သွင်းနိုင်ပါသည်။
 
-[စမ်းသပ်ထားသော ဖိုင်အမျိုးအစားများနှင့် ကန့်သတ်ချက်များ](docs/FORMAT_TESTS.md)
+| လိုအပ်သည့် Feature | Install command |
+| --- | --- |
+| Office ဖိုင်များ | `pip install --upgrade "paraencoder[office]"` |
+| ဘာသာပြန်ဖိုင် စစ်ဆေးမှု | `pip install "paraencoder[verify]"` |
+| Local REST API | `pip install "paraencoder[api]"` |
+| အားလုံး | `pip install "paraencoder[all]"` |
 
-### ထုတ်ဖိုင်အမည်နှင့် လုံခြုံရေး (v0.2.4)
+**Android/Termux:** lxml ကို compile လုပ်ရာတွင် ကြာနေပါက `pkg install python-lxml` ပြီးမှ Office extra ကို install လုပ်ပါ။ REST API dependency အတွက် Rust build လိုအပ်နိုင်သောကြောင့် API မလိုပါက `[all]` မတင်ဘဲ `[office]` သာ သုံးပါ။
 
-Word ဖိုင်အတွက် `report_unicode` ဟုသာ ရိုက်ပါက `.docx` ကို အလိုအလျောက် ထည့်ပေးပါမည်။ Guided mode တွင် အမည်သက်သက် ထည့်ပါက မူရင်းဖိုင်ရှိရာ folder ထဲတွင် သိမ်းပါမည်။ Office ဖိုင်အမျိုးအစား မှားနေပါက သတိပေးပါမည်။ ရှိပြီးသား output ဖိုင်ကို အစားထိုးရန် Yes/No မေးပြီး No ကို ပုံသေထားပါသည်။ CLI script များတွင် `--overwrite`၊ Python API တွင် `overwrite=True` ဖြင့်သာ အစားထိုးနိုင်ပါသည်။ မူရင်းဖိုင်ကို မည်သည့်အခါမျှ အစားမထိုးပါ။ Batch conversion သည် ရှိပြီးသားဖိုင်များကို ဆက်လက်ကျော်သွားပါမည်။ Privacy notice ကို terminal တွင် အနီရောင်ဘောင်ဖြင့် ပြသပြီး စာသားကို ပုံမှန်အရောင်ဖြင့် ထားပါသည်။
+## Guided Interactive Mode — Command မမှတ်မိလည်း သုံးနိုင်သည်
 
-ParaEncoder စတင်ဖွင့်သည့်အခါ QR code အောက်နှင့် `para --help` တွင် နှိပ်နိုင်သော link များ ပြသပါသည်။ ထောက်ပံ့မှုမရှိသော terminal တွင် URL အပြည့်အစုံကို ပြသပါသည်။ Terminal hyperlink ကို ပိတ်ရန် `PARA_HYPERLINKS=0` သတ်မှတ်နိုင်ပါသည်။ ထောက်ပံ့သည့် terminal တွင် `PARA_HYPERLINKS=1` ဖြင့် ဖွင့်နိုင်ပါသည်။ Website များကို အလိုအလျောက် ဖွင့်မည်မဟုတ်ပါ။
+`para` ရိုက်ပြီး နံပါတ် **2** (recommended) ကို ရွေး၍ Enter နှိပ်ပါ။ Startup မျက်နှာပြင်တွင် Resources links၊ Privacy notice၊ ဘာသာစကားကန့်သတ်ချက်နှင့် package ရှိ/မရှိကို ဖော်ပြပါသည်။ Dependency setup အတွက် ပထမ menu မှ **3** ကို ရွေးနိုင်ပြီး အတည်ပြုမှသာ လိုအပ်သည့် package တင်ပေးပါမည်။
 
-### Interactive interface
+<img src="https://raw.githubusercontent.com/laiteichozah/ParaEncoder/main/docs/assets/guided-v0.2.4.png" width="720" alt="ParaEncoder v0.2.4 Guided Mode မူရင်း terminal ရလဒ်မှ ပြထားသောပုံ">
 
-အသုံးပြုသည့် mode နှစ်ခုတွင် ခေါင်းစဉ်များ၊ ရွေးချယ်ရန် နံပါတ်များနှင့် သတိပေးချက်များကို အရောင်ခွဲ၍ ရှင်းလင်းစွာ ပြသပါသည်။ Guided mode သည် စစ်ဆေးမှုရလဒ်ကို ဖတ်ရလွယ်သောပုံစံဖြင့် ပြသပြီး JSON report ကိုလည်း သိမ်းနိုင်ပါသည်။ Guided mode တွင် **8** ကို ရွေး၍ Help ကြည့်နိုင်ပြီး Command-line mode တွင် `help`၊ `help convert` သို့မဟုတ် `--help` ရိုက်နိုင်ပါသည်။ `NO_COLOR=1` ဖြင့် အရောင်များကို ပိတ်နိုင်ပါသည်။
+### Word သို့မဟုတ် Office ဖိုင် ပြောင်းနည်း (၅ ဆင့်)
 
-စတင်ဖွင့်သည့်အခါ လိုအပ်သည့် package များ ရှိ/မရှိကို စက်တွင်း၌သာ စစ်ဆေးဖော်ပြပါသည်။ Usage menu တွင် **3**၊ Guided mode တွင် **9** ကို ရွေးနိုင်ပါသည်။ Command-line mode တွင် `about`၊ `deps` သို့မဟုတ် `install office` (`core`၊ `verify`၊ `api`) ရိုက်နိုင်ပါသည်။ Yes ဖြင့် အတည်ပြုမှသာ pip install လုပ်ပါမည်။ စတင်ဖွင့်သည့်အခါ အလိုအလျောက် မတင်ပါ။
+1. **1 — Convert a file** ကို ရွေးပါ။
+2. ဖိုင်လမ်းကြောင်း ရိုက်ပါ သို့မဟုတ် **F** နှိပ်၍ ဖိုင်ရွေးပါ (Termux Downloads အပါအဝင်)။
+3. ပြောင်းမည့်ရလဒ်ကို Preview ကြည့်ပါ။ လိုအပ်ပါက နမူနာစာသား သို့မဟုတ် JSON report ကြည့်နိုင်ပါသည်။
+4. အတည်ပြုပြီး ထုတ်ဖိုင်အမည် ရွေးပါ။ Extension မထည့်လျှင် အလိုအလျောက် ဖြည့်ပေးပါမည်။ ရှိပြီးသား output ကို အစားထိုးမလား Yes/No မေးမည် (ပုံသေ No)။
+5. Quality Check နှင့် သတိပေးထားသောနေရာများ ပြန်စစ်ပါ။ မူရင်း input ဖိုင် မပြောင်းလဲပါ။
 
-Interactive prompt တစ်ခုခုတွင် `Q`၊ `quit` သို့မဟုတ် `exit` ရိုက်ပြီး Enter နှိပ်ပါ။ ထွက်မည်လား Yes/No မေးမည်ဖြစ်ပြီး No ကို ပုံသေထားပါသည်။ No ရွေးပါက လက်ရှိ prompt သို့ ပြန်သွားပါမည်။
+### Guided Mode ရွေးချယ်စရာများ
 
-### PowerPoint၊ Unicode အရည်အသွေး စစ်ဆေးမှုနှင့် Local History
+| နံပါတ် | လုပ်ဆောင်ချက် |
+| --- | --- |
+| 1 | Preview ကြည့်ပြီး ဖိုင်ပြောင်းခြင်း |
+| 2 | ဖိုင်၏ encoding နှင့် format ကို မပြောင်းဘဲ စစ်ဆေးခြင်း |
+| 3 | Preview / dry-run |
+| 4 | Folder တစ်ခုလုံး Batch Conversion |
+| 5 | ကူးထည့်ထားသောစာသားကို ပြောင်းခြင်း |
+| 6 | Local REST API အသုံးပြုနည်း |
+| 7 | ParaEncoder အကြောင်း၊ privacy နှင့် support |
+| 8 | Guided Help |
+| 9 | Dependency အခြေအနေနှင့် install setup |
+| 10 | Unicode Quality Check |
+| 11 | Local History (ကိုယ်တိုင်ဖွင့်မှ သိမ်းပါသည်) |
+| 12 | Manual Review Report |
+| 0 | အရင် Menu သို့ ပြန်ခြင်း |
+| Q | ထွက်ရန် Yes/No အတည်ပြုချက် (ပုံသေ No) |
 
-`para convert --input slides.pptx --output slides_unicode` ဖြင့် PowerPoint slide များရှိ စာသား၊ ဇယား၊ text box များနှင့် speaker notes ကို ပြောင်းလဲနိုင်ပါသည်။ ပုံများ၊ ဇယားအချက်အလက် chart နှင့် မသက်ဆိုင်သော ဖိုင်အပိုင်းများကို ထိန်းထားပါသည်။ Master/theme font၊ SmartArt၊ field နှင့် embedded chart စာသားများအတွက် အပြည့်အဝ အာမခံမထားပါ။ ဖိုင်ကို ကိုယ်တိုင်ပြန်ကြည့်ပါ။
+[Startup မျက်နှာပြင် ကြည့်ရန်](https://github.com/laiteichozah/ParaEncoder/blob/main/docs/assets/startup-v0.2.4.png)။ အနီရောင် privacy ဘောင်၊ support QR နှင့် နှိပ်နိုင်သည့် resource links များ ပါဝင်ပါသည်။ အရောင်ပိတ်ရန် `NO_COLOR=1`၊ hyperlink ပိတ်ရန် `PARA_HYPERLINKS=0` သတ်မှတ်နိုင်ပါသည်။
 
-`para quality --input slides_unicode.pptx` သည် ဇော်ဂျီကျန်ရှိမှု၊ မသေချာသောစာသားနှင့် စစ်ဆေးနိုင်သော format syntax ကို ဖော်ပြပါသည်။ REST API တွင် `/api/v1/quality` ကို ဖိုင်တင်၍ စစ်ဆေးနိုင်ပါသည်။ ပြောင်းလဲမှု၏ စာလုံးပေါင်း၊ အဓိပ္ပာယ်နှင့် layout မှန်ကန်မှုကို အပြည့်အဝ အာမခံခြင်း မဟုတ်ပါ။
+## Command-line Mode
 
-`para history enable` ဖြင့်သာ စက်တွင်းမှတ်တမ်းဖွင့်နိုင်ပါသည်။ ဖိုင်အမည်၊ အချိန်နှင့် quality status (အများဆုံး မှတ်တမ်း ၂၀၀) ကိုသာ သိမ်းပါသည်။ ဖိုင်လမ်းကြောင်းအပြည့်၊ စာသားနှင့် telemetry မသိမ်း/မပို့ပါ။ `para history show`၊ `disable`၊ `clear` ဖြင့် စီမံနိုင်ပါသည်။ Guided mode တွင် 10 နှင့် 11 ကို အသုံးပြုနိုင်ပါသည်။
+`para` ဖွင့်၍ **1** ရွေးခြင်း သို့မဟုတ် terminal တွင် command တိုက်ရိုက် ရိုက်ခြင်းဖြင့် သုံးနိုင်ပါသည်။ Mode 1 တွင် `help`၊ `help convert`၊ `about`၊ `deps`၊ `install office`၊ `back` စသည်တို့ကို ရိုက်နိုင်ပါသည်။
 
-### Manual Review Report
+```sh
+para --help
+para --version
+para detect --input document.docx
+para preview --input document.docx
+para convert --input document.docx --output document_unicode
+para convert --input spreadsheet.xlsx --output spreadsheet_unicode
+para convert --input slides.pptx --output slides_unicode
+para verify --input locale.po
+para quality --input document_unicode.docx
+para review --input document_unicode.docx --report review.json
+```
 
-`para review --input converted.docx --report review.json` ဖြင့် မသေချာသော စာသားများကို မူရင်းဖိုင် မပြောင်းလဲဘဲ နေရာအတိအကျ ဖော်ပြနိုင်ပါသည်။ Excel တွင် sheet/cell၊ PowerPoint တွင် slide အစဉ်အမှန်နှင့် notes၊ Word/ODT တွင် paragraph နှင့် စာသားအပိုင်း၊ စာသားဖိုင်များတွင် line/column ကို ပြပါသည်။ Word စာမျက်နှာနံပါတ်မှာ viewer အလိုက် ကွာနိုင်၍ မခန့်မှန်းပါ။ ပုံသေအားဖြင့် စာသားအကြောင်းအရာ မပါပါ။ ကိုယ်တိုင် `--show-text` ရွေးမှသာ စာနမူနာ ပါပါသည်။ Guided mode တွင် 12၊ REST API တွင် `/api/v1/review` ကို အသုံးပြုနိုင်ပါသည်။ အများဆုံး finding ၅၀၀ ကို စာရင်းပြပြီး အားလုံးကို ရေတွက်ပါသည်။ မသေချာသော တိုင်းရင်းသားစာများကို အတင်းမပြောင်းပါနှင့်။
+### ဖိုင်အများအပြား တစ်ခါတည်း ပြောင်းခြင်း (Batch)
+
+မပြောင်းမီ folder တစ်ခုလုံး Preview စစ်ရန်:
+
+```sh
+para batch --input ./documents --recursive --dry-run --report preview.json
+```
+
+သီးခြား output folder ထဲသို့ ပြောင်းရန်:
+
+```sh
+para batch --input ./documents --output ./converted --recursive --report conversion.json
+```
+
+ရှိပြီးသား output၊ မထောက်ပံ့သေးသောဖိုင်၊ symlink တို့ကို ကျော်ပါမည်။ မပြောင်းရန်လိုသောဖိုင်ကို မူရင်းအတိုင်း copy လုပ်ပါမည်။ ဖိုင်တစ်ခု error ဖြစ်လည်း ကျန်ဖိုင်များ ဆက်လက်လုပ်ဆောင်နိုင်ပါသည်။
+
+## ထောက်ပံ့သော ဖိုင်အမျိုးအစားများ (extension ၇၂ မျိုး)
+
+| အုပ်စု | ဖိုင်အမျိုးအစား |
+| --- | --- |
+| Office | `.docx`, `.xlsx`, `.xlsm`, `.odt`, `.pptx` |
+| Text | `.txt`, `.text`, `.log`, `.md`, `.rst`, `.asc`, `.note`, `.nfo`, `.readme` |
+| Web/Data | `.html`, `.htm`, `.xhtml`, `.xml`, `.json`, `.yaml`, `.yml`, `.csv`, `.tsv` |
+| Localization | `.po`, `.pot`, `.arb`, `.xlf`, `.xliff`, `.sdlxliff`, `.resx`, `.tmx`, `.tbx`, `.strings`, `.ftl` |
+| Documentation | `.tex`, `.latex`, `.adoc`, `.org`, `.wiki`, `.mediawiki`, `.texi`, `.man` |
+| Config | `.ini`, `.cfg`, `.conf`, `.properties`, `.env`, `.toml`, `.lock` |
+| Code | `.py`, `.js`, `.mjs`, `.cjs`, `.ts`, `.java`, `.c`, `.cpp`, `.h`, `.cs`, `.php`, `.rb`, `.go`, `.rs`, `.sh`, `.bat`, `.ps1`, `.sql` |
+| Subtitle (စာသား) | `.srt`, `.vtt`, `.sub` |
+| အခြား | `.eml`, `.mbox` |
+
+Word၊ Excel၊ PowerPoint နှင့် ODT တွင် Zawgyi font အချက်အလက်အပေါ် အခြေခံ၍ ပြောင်းပေးပြီး Noto Sans Myanmar ကို သတ်မှတ်ပေးပါသည်။ PowerPoint slide စာသား၊ ဇယား၊ text box နှင့် notes ကို ပြောင်းနိုင်ပါသည်။ Font ပြောင်းလဲမှုကြောင့် စာကြောင်းအရှည်နှင့် page layout အနည်းငယ် ကွာနိုင်ပါသည်။ Macro-enabled Word/PowerPoint ကို မထောက်ပံ့ပါ။ တကယ် macro ပါသော XLSM ကို သီးခြားစစ်ရပါမည်။
+
+Google Docs၊ Sheets၊ Slides ဖိုင်များကို `.docx`၊ `.xlsx`၊ `.pptx` သို့မဟုတ် ထောက်ပံ့သော `.odt` အဖြစ် download/export လုပ်ပြီး local ပြောင်းနိုင်ပါသည်။ Google-native shortcut ဖိုင်ကို တိုက်ရိုက် မပြောင်းနိုင်ပါ။
+
+Code နှင့် ဘာသာပြန်ဖိုင်များကို ပြောင်းရာတွင် key၊ variable၊ syntax မပျက်ကြောင်း ကိုယ်တိုင်စစ်ဆေးပါ။ Verify သည် ဘာသာပြန်အဓိပ္ပာယ်ကို အာမမခံပါ။ Binary subtitle နှင့် PDF ကို မထောက်ပံ့သေးပါ။ [စမ်းသပ်မှုနှင့် ကန့်သတ်ချက်များ](https://github.com/laiteichozah/ParaEncoder/blob/main/docs/FORMAT_TESTS.md)။
+
+## Quality Check၊ Manual Review နှင့် History
+
+ပြောင်းပြီးသားဖိုင်မှာ ဇော်ဂျီကျန်ရှိမှု၊ Unicode နှင့် မသေချာသော ရှမ်း၊ မွန်၊ ကရင်စသည့်စာများကို စစ်ဆေးပေးပါသည်။ Manual Review သည် Excel sheet/cell၊ PowerPoint slide/notes၊ Word/ODT paragraph နှင့် text run၊ စာသားဖိုင် line/column တို့ကို ဖော်ပြပါသည်။ Word စာမျက်နှာနံပါတ်ကို မခန့်မှန်းပါ။ `--show-text` ကို ကိုယ်တိုင်ရွေးမှသာ စာနမူနာပါဝင်ပါသည်။
+
+History ကို **ပုံသေပိတ်ထားပါသည်**။ `para history enable` ဖြင့်သာ ဖွင့်နိုင်ပြီး ဖိုင်အမည်၊ အချိန်နှင့် quality status (မှတ်တမ်း ၂၀၀ အထိ) ကို စက်တွင်း၌သာ သိမ်းပါသည်။ စာသား၊ ဖိုင်လမ်းကြောင်းအပြည့်နှင့် telemetry မသိမ်း/မပို့ပါ။ `para history show`၊ `para history disable`၊ `para history clear` ဖြင့် စီမံနိုင်ပါသည်။
+
+## Python API နှင့် Local REST API
+
+```python
+from para import detect_encoding, zg_to_unicode
+from para.io import convert_file
+from para.quality import quality_check
+
+print(detect_encoding("ေတာင္"))
+print(zg_to_unicode("ေတာင္"))
+convert_file(input_path="document.docx", output_path="document_unicode")
+print(quality_check("document_unicode.docx"))
+```
+
+```sh
+pip install "paraencoder[api]"
+para serve --port 8000
+```
+
+Browser တွင် `http://127.0.0.1:8000/docs` ကို ဖွင့်၍ Swagger UI မှ endpoint များကို စမ်းသပ်နိုင်ပါသည်။ API တွင် health၊ detect၊ convert၊ verify၊ preview၊ convert-file၊ quality နှင့် review ပါဝင်ပါသည်။ Localhost တွင်သာ ပုံသေဖွင့်ပြီး upload 5 MiB ကန့်သတ်ထားပါသည်။ Authentication မပါသောကြောင့် public internet ပေါ် တိုက်ရိုက် မဖွင့်ပါနှင့်။ [မြန်မာ API လမ်းညွှန်](https://github.com/laiteichozah/ParaEncoder/blob/main/docs/API.my.md)။
+
+## Documentation နှင့် ပံ့ပိုးမှု
+
+- [မြန်မာ အသုံးပြုလမ်းညွှန်](https://github.com/laiteichozah/ParaEncoder/blob/main/docs/USER_GUIDE.my.md) · [English](https://github.com/laiteichozah/ParaEncoder/blob/main/docs/USER_GUIDE.md)
+- [မြန်မာ Python/REST API လမ်းညွှန်](https://github.com/laiteichozah/ParaEncoder/blob/main/docs/API.my.md) · [English](https://github.com/laiteichozah/ParaEncoder/blob/main/docs/API.md)
+- [Changelog](https://github.com/laiteichozah/ParaEncoder/blob/main/CHANGELOG.md) · [Bug report / Feature request](https://github.com/laiteichozah/ParaEncoder/issues)
+- v0.2.4 တွင် **စမ်းသပ်ချက် ၂၃၃ ခု အောင်မြင်**ပြီး ဖိုင် extension ၇၂ မျိုးကို နမူနာဖြင့် စမ်းထားပါသည်။
+
+ParaEncoder ၏ feature အားလုံး အခမဲ့ဖြစ်ပါသည်။ ပံ့ပိုးလိုပါက [Buy Me a Coffee](https://buymeacoffee.com/laitei) မှတစ်ဆင့် စိတ်ကြိုက် လှူဒါန်းနိုင်ပါသည်။
+
+<a href="https://buymeacoffee.com/laitei"><img src="https://raw.githubusercontent.com/laiteichozah/ParaEncoder/main/docs/assets/support-qr.png" width="150" alt="ပံ့ပိုးလိုပါက QR Scan ဖတ်ပါ"></a>
+
+**License:** [MIT](https://github.com/laiteichozah/ParaEncoder/blob/main/LICENSE) · ဖန်တီးသူ [လိုင်သိန်း (Laitei)](https://laitei.dev)။
