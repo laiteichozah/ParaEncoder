@@ -93,7 +93,7 @@ def verify_file(path: str) -> dict:
             for key in ("zawgyi_runs","unicode_runs","unknown_runs"):
                 result[key]=inspected[key]
             values=[]
-            result.update(format=ext[1:],syntax="passed",scope="document text and explicit legacy font hints")
+            result.update(format=ext[1:],syntax="passed",scope="PowerPoint slide text, tables, grouped shapes, and speaker-note runs; explicit legacy font hints" if ext==".pptx" else "document text and explicit legacy font hints")
         else:
             raw=source.read_text(encoding="utf-8-sig")
             values=[raw]

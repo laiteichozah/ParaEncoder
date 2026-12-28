@@ -10,9 +10,10 @@ from typing import Optional
 
 from para.convert import zg_to_unicode
 from para.detect import MYANMAR_RUN, detect_run, detect_legacy_font_run
-from para.handlers import PlainTextHandler, DocxHandler, XlsxHandler, OdtHandler, get_handler, is_supported
+from para.handlers import PlainTextHandler, DocxHandler, XlsxHandler, OdtHandler, PptxHandler, get_handler, is_supported
 from para.io import convert_file
 from para.verify import report_message
+from para.quality import quality_check
 
 @dataclass
 class Preview:
@@ -49,13 +50,13 @@ def preview_file(path: str, *, force: bool = False, normalize: bool = True,
     else:
         with tempfile.TemporaryDirectory(prefix="para-preview-") as td:
             preview_path=Path(td)/source.name
-            if isinstance(handler, (DocxHandler, XlsxHandler, OdtHandler)):
+            if isinstance(handler, (DocxHandler, XlsxHandler, OdtHandler, PptxHandler)):
                 handler.convert(source,preview_path,inspect,
                     legacy_converter=lambda value: inspect(value,legacy_font=True))
             else:
                 handler.convert(source,preview_path,inspect)
             handler.read(preview_path)  # verify the format is readable
-            if isinstance(handler, (DocxHandler, XlsxHandler, OdtHandler)) and report.changed_units == 0:
+            if isinstance(handler, (DocxHandler, XlsxHandler, OdtHandler, PptxHandler)) and report.changed_units == 0:
                 from zipfile import ZipFile
                 from para.word import PART, parse_xml
                 with ZipFile(source) as original, ZipFile(preview_path) as result:
@@ -66,6 +67,9 @@ def preview_file(path: str, *, force: bool = False, normalize: bool = True,
                                     "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}rFonts")]
                                 for name in z.namelist() if PART.fullmatch(name)}
                         changed_font=font_map(original)!=font_map(result)
+                    elif isinstance(handler, PptxHandler):
+                        from para.powerpoint import PART as PPT_PART
+                        changed_font=any(original.read(name)!=result.read(name) for name in original.namelist() if PPT_PART.fullmatch(name))
                     elif isinstance(handler, OdtHandler):
                         changed_font=any(original.read(name)!=result.read(name) for name in ("content.xml","styles.xml") if name in original.namelist())
                     else:
@@ -135,6 +139,7 @@ def batch_convert(input_dir: str, output_dir: Optional[str] = None, *,
                 dst.parent.mkdir(parents=True,exist_ok=True)
                 if changed:
                     convert_file(input_path=str(src),output_path=str(dst),assume_zawgyi=force,normalize=normalize)
+                    entry["quality"]=quality_check(str(dst))
                 else:
                     _copy_original(src,dst)
             entry["status"]="converted" if changed else "unchanged"

@@ -5,15 +5,20 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import shlex
+from zipfile import BadZipFile
 from typing import Optional
 
 from para.convert import zg_to_unicode
 from para.detect import detect_encoding, is_zawgyi
-from para.io import convert_file, read_text, write_text
+from para.io import convert_file, read_text, write_text, output_file_path, check_output_path
 from para.handlers import get_handler, PlainTextHandler
 from pathlib import Path
 from para.batch import preview_file, batch_convert, save_report
 from para.verify import verify_file
+from para.quality import quality_check
+from para.review import review_file
+from para import history
 from para.privacy import NOTICE, display_notice
 from para.normalize import normalize_unicode
 
@@ -49,12 +54,35 @@ def _cmd_detect(args: argparse.Namespace) -> int:
 def _cmd_convert(args: argparse.Namespace) -> int:
     display_notice()
     if args.input:
+        source=Path(args.input)
+        dest=output_file_path(source,args.output) if args.output else None
+        allow_overwrite=args.overwrite
+        if dest is not None:
+            check_output_path(source,dest,overwrite=True)
+            if dest.exists() and not allow_overwrite:
+                if not sys.stdin.isatty():
+                    raise FileExistsError(f"Output already exists: {dest}. Use --overwrite to replace it.")
+                print(f"Output already exists: {dest}. Overwrite? [y/N]: ",end="",file=sys.stderr,flush=True)
+                try: allow_overwrite=input().strip().casefold() in ("y","yes")
+                except EOFError: allow_overwrite=False
+                if not allow_overwrite:
+                    print("Cancelled; existing file unchanged.",file=sys.stderr)
+                    return 1
         converted = convert_file(
             input_path=args.input,
             output_path=args.output,
             assume_zawgyi=args.force,
             normalize=not args.no_normalize,
+            overwrite=allow_overwrite,
         )
+        if dest is not None:
+            print(f"Saved: {dest}",file=sys.stderr)
+            check=quality_check(str(dest))
+            print(f"Quality: {check['status']} — {check['message']}",file=sys.stderr)
+            if check.get("review",{}).get("finding_count"):
+                print(f"Manual review: {check['review']['finding_count']} findings. Run para review --input {shlex.quote(str(dest))} for locations.",file=sys.stderr)
+            try:history.record(source,dest,check["status"])
+            except (OSError,history.sqlite3.Error) as exc:print(f"History unavailable: {exc}",file=sys.stderr)
         if not args.output:
             sys.stdout.write(converted)
     else:
@@ -64,6 +92,8 @@ def _cmd_convert(args: argparse.Namespace) -> int:
             normalize=not args.no_normalize,
             force=args.force,
         )
+        if args.output and Path(args.output).exists() and not args.overwrite:
+            raise FileExistsError("Output already exists; use --overwrite to replace it (stdin conversion).")
         _write_output(converted, args.output)
     return 0
 
@@ -82,6 +112,32 @@ def _cmd_verify(args):
     return 1 if not report["supported"] or report["syntax"]=="failed" else 0
 
 
+def _cmd_quality(args):
+    report=quality_check(args.input)
+    if args.report:save_report(args.report,report)
+    print(json.dumps(report,ensure_ascii=False,indent=2))
+    return 0 if report['status'] in ('no_myanmar','no_detected_zawgyi') else 1
+
+
+def _cmd_review(args):
+    report=review_file(args.input,show_text=args.show_text)
+    if args.report:save_report(args.report,report)
+    print(json.dumps(report,ensure_ascii=False,indent=2))
+    return 0 if report['status']=='ok' else 1
+
+
+def _cmd_history(args):
+    if args.action=='enable':history.set_enabled(True)
+    elif args.action=='disable':history.set_enabled(False)
+    elif args.action=='clear':
+        if not args.yes:
+            if not sys.stdin.isatty():raise ValueError('Use --yes to confirm clearing local history.')
+            if input('Clear local conversion history? [y/N]: ').strip().casefold() not in ('yes','y'):return 1
+        history.clear()
+    print(json.dumps({'enabled':history.enabled(),'entries':history.records()},ensure_ascii=False,indent=2))
+    return 0
+
+
 def _cmd_preview(args):
     report=preview_file(args.input,force=args.force,normalize=not args.no_normalize,show_text=args.show_text)
     if args.report:
@@ -96,6 +152,8 @@ def _cmd_batch(args):
                          force=args.force,normalize=not args.no_normalize,show_text=args.show_text)
     if args.report:
         save_report(args.report,report)
+    try:history.record_batch(report)
+    except (OSError,history.sqlite3.Error) as exc:print(f"History unavailable: {exc}",file=sys.stderr)
     for item in report["files"]:
         print(f'{item["status"].upper()}: {item["path"]}' + (" — "+item["reason"] if "reason" in item else " — "+item.get("message","") if item.get("message") else ""))
     prefix="Dry run" if args.dry_run else "Batch complete"
@@ -114,7 +172,33 @@ def _cmd_serve(args):
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Para: Zawgyi to Unicode tooling")
+    from para.branding import resource_text
+    examples = (
+        "Quick start:\n"
+        "  para                                       Guided or command-line mode\n"
+        "  para detect --input report.docx             Detect encoding\n"
+        "  para preview --input report.docx            Preview proposed changes\n"
+        "  para convert --input report.docx --output report_unicode\n"
+        "      Adds .docx automatically; original is protected.\n"
+        "      Existing output: confirm [y/N], or use --overwrite in scripts.\n"
+        "  para verify --input locale.po               Read-only localization check\n"
+        "  para quality --input converted.docx        Check converted output\n"
+        "  para review --input converted.docx         Locate text needing review\n"
+        "  para history enable                        Opt in to local metadata history\n"
+        "  para batch --input ./docs --recursive --dry-run\n"
+        "  para batch --input ./docs --output ./converted --recursive\n"
+        "      Skips existing outputs; copies original files safely.\n"
+        "  para serve --port 8000                      Local REST API (optional)\n"
+        "  para --version                             Installed version\n"
+        "  In interactive mode: choose 3 for dependency status/setup;\n"
+        "      command mode also accepts about, deps, install office and help.\n"
+        "\nPrivacy: Local conversion does not send telemetry. Review ambiguous\n"
+        "Myanmar-script text manually. For confidential documents use ParaEncoder locally.\n"
+        "Office support: pip install 'paraencoder[office]'\n"
+        "API support: pip install 'paraencoder[api]'\n"
+    )
+    parser = argparse.ArgumentParser(description="ParaEncoder: Burmese Zawgyi to Unicode conversion, detection and verification",
+        epilog=examples+"\n"+resource_text(),formatter_class=argparse.RawDescriptionHelpFormatter)
     from para import __version__
     parser.add_argument("--version",action="version",version=__version__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -125,7 +209,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     convert_parser = sub.add_parser("convert", help="Convert Zawgyi text to Unicode")
     convert_parser.add_argument("--input", help="Input file path; defaults to stdin")
-    convert_parser.add_argument("--output", help="Output file path; defaults to stdout")
+    convert_parser.add_argument("--output", help="Output filename (missing extension inherited from input); defaults to stdout")
+    convert_parser.add_argument("--overwrite",action="store_true",help="Explicitly allow replacing an existing output file; never the input")
     convert_parser.add_argument(
         "--force",
         action="store_true",
@@ -148,6 +233,22 @@ def build_parser() -> argparse.ArgumentParser:
     verify.add_argument("--report",help="Optional new JSON report")
     verify.set_defaults(func=_cmd_verify)
 
+    quality=sub.add_parser("quality",help="Check a converted file for remaining Zawgyi and ambiguity")
+    quality.add_argument("--input",required=True,help="Converted output filename")
+    quality.add_argument("--report",help="Optional new JSON quality report")
+    quality.set_defaults(func=_cmd_quality)
+
+    review=sub.add_parser("review",help="Read-only manual review with file-specific locations")
+    review.add_argument("--input",required=True,help="Source or converted file")
+    review.add_argument("--show-text",action="store_true",help="Include short sensitive text excerpts (off by default)")
+    review.add_argument("--report",help="Optional new JSON report")
+    review.set_defaults(func=_cmd_review)
+
+    hist=sub.add_parser("history",help="Opt-in device-local metadata history")
+    hist.add_argument("action",choices=["show","enable","disable","clear"],nargs="?",default="show")
+    hist.add_argument("--yes",action="store_true",help="Confirm clear history in scripts")
+    hist.set_defaults(func=_cmd_history)
+
     preview=sub.add_parser("preview",help="Dry-run a supported file and report proposed changes")
     preview.add_argument("--input",required=True,help="Input file path")
     preview.add_argument("--report",help="Optional new JSON report file")
@@ -156,7 +257,7 @@ def build_parser() -> argparse.ArgumentParser:
     preview.add_argument("--no-normalize",action="store_true")
     preview.set_defaults(func=_cmd_preview)
 
-    batch=sub.add_parser("batch",help="Safely convert a folder of supported files")
+    batch=sub.add_parser("batch",help="Safely convert a folder of supported files",description="Preview or convert a folder. Existing output files are skipped; the original folder remains unchanged.")
     batch.add_argument("--input",required=True,help="Input folder")
     batch.add_argument("--output",help="Separate destination folder; required unless --dry-run")
     batch.add_argument("--recursive",action="store_true",help="Include subfolders")
@@ -183,7 +284,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     args = parser.parse_args(argv)
     try:
         return args.func(args)
-    except (OSError, ValueError, ImportError, UnicodeError) as exc:
+    except (OSError, ValueError, ImportError, UnicodeError, BadZipFile, history.sqlite3.Error) as exc:
         parser.exit(2, f"Error: {exc}\n")
 
 

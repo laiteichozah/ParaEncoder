@@ -1,20 +1,23 @@
-# ParaEncoder 0.2.3 verification / စမ်းသပ်ချက်
+# ParaEncoder 0.2.4 verification / စမ်းသပ်ချက်
 
 ## Results
 
-182 automated tests passed with the Office, verify and API extras installed.
+233 automated tests passed with the Office, verify and API extras installed.
 
-- All 71 advertised extensions receive a representative fixture check: 67 UTF-8 text extensions plus DOCX, XLSX, XLSM and ODT. The tests compare the source bytes before and after, and compare converted text fixtures to expected output.
+- All 72 advertised extensions receive a representative fixture check: 67 UTF-8 text extensions plus DOCX, XLSX, XLSM, ODT and PPTX. The tests compare the source bytes before and after, and compare converted text fixtures to expected output.
 - DOCX: tested direct/inherited legacy font metadata, preserved Unicode/Shan, nested tables, image + text in one run, fields, line breaks, headers, ZIP package entries and font-only batch conversion.
 - XLSX/XLSM: tested cell fonts, bold, fill, formulas, chart and unchanged input. The XLSM fixture is macro-free; real VBA macros were NOT independently validated.
 - ODT: tested legacy named style, nested spans, table text and package part preservation.
 - Translation resources: read-only parser validation and conversion fixture checks for JSON/ARB, XML/XLIFF/SDLXLIFF, RESX, TMX, TBX, PO/POT, CSV/TSV, YAML and JavaScript; Qt TS is verified separately. The parser is not a schema/translation-meaning validator. Other text formats have raw encoding smoke tests, not compiler validation.
 - Original 5-page market-report DOCX: compared 92 font-tagged text runs to the ICU Burmese Zawgyi reference for intended legacy runs and verified preservation of the deliberately included Unicode/Shan runs; 0 mismatches for this sample, 47 paragraphs, 6 tables, 1 image before and after. Both PDFs contain 5 pages. Only word/document.xml changed in the DOCX archive.
+- PPTX: tested slide text, tables, speaker notes, explicit legacy font migration, formatting, chart values and picture preservation; only slide and notes XML changed in the fixture. Inherited master/theme fonts, fields, SmartArt, embedded objects and chart data/labels are not guaranteed to convert.
 - UTF-8 BOM and CRLF line endings are preserved.
 
 ## Text extensions (67)
 
 adoc, arb, asc, bat, c, cfg, cjs, conf, cpp, cs, csv, eml, env, ftl, go, h, htm, html, ini, java, js, json, latex, lock, log, man, mbox, md, mediawiki, mjs, nfo, note, org, php, po, pot, properties, ps1, py, rb, readme, resx, rs, rst, sdlxliff, sh, sql, srt, strings, sub, tbx, tex, texi, text, tmx, toml, ts, tsv, txt, vtt, wiki, xhtml, xlf, xliff, xml, yaml, yml.
+
+- Mixed batch regression: six convertible files in dry-run; real batch converted five, copied one unchanged, skipped unsupported and existing output, zero failures; original inputs stayed byte-identical. Manual review locations verified for text, Word, Excel, ODT and reordered PowerPoint slides.
 
 ## Important limitations
 
@@ -24,7 +27,7 @@ Converting code/text formats is raw text conversion, not a semantic transformati
 
 ## မြန်မာလို အကျဉ်းချုပ်
 
-- လက်ရှိ ထောက်ပံ့ထားသည့် extension ၇၁ မျိုးစလုံးအတွက် နမူနာဖိုင်ဖြင့် စမ်းသပ်ထားပါသည် (စာသား ၆၇ မျိုး၊ ရုံးစာ ၄ မျိုး)။
+- လက်ရှိ ထောက်ပံ့ထားသည့် extension ၇၂ မျိုးစလုံးအတွက် နမူနာဖိုင်ဖြင့် စမ်းသပ်ထားပါသည် (စာသား ၆၇ မျိုး၊ ရုံးစာ ၅ မျိုး)။
 - Word ဖိုင်၏ မူရင်းဇယား၊ ပုံ၊ header၊ field နှင့် formatting များကို စစ်ဆေးထားပြီး Excel formula၊ chart နှင့် ODT style/table များကို သီးခြားစမ်းထားပါသည်။
 - မူရင်း ဈေးကွက်အစီရင်ခံစာ ၅ မျက်နှာတွင် စာသားအပိုင်း ၉၂ ခုကို သီးခြား ICU reference ဖြင့် တိုက်စစ်ပြီး ကိုက်ညီခဲ့ပါသည်။
 - .xlsm နမူနာသည် macro မပါဝင်ပါ။ တကယ်ပါဝင်သော VBA macro များနှင့် အသုံးပြုသူ၏ ရှုပ်ထွေးသော မူရင်းဖိုင်ကို မပြောင်းမီ backup ပြုလုပ်ပြီး စစ်ပါ။

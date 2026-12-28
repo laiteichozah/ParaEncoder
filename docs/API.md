@@ -80,3 +80,21 @@ The CLI server binds to 127.0.0.1. It is not an authenticated public service. HT
 Responses use 413 for size limits, 415 for unsupported file formats, 422 for invalid files or inputs, and 411 for absent request length.
 
 [Report a bug](https://github.com/laiteichozah/ParaEncoder/issues)
+
+### File output (v0.2.4)
+
+`from para.io import convert_file`
+
+`convert_file(input_path="document.docx", output_path="converted")` saves `converted.docx`. An existing output raises `FileExistsError` unless `overwrite=True` is supplied. The original input is never overwritten. REST uploads remain isolated in temporary directories.
+
+### PowerPoint, output quality, and local history
+
+`para convert --input slides.pptx --output slides_unicode` converts slide text boxes, tables, grouped shapes and speaker-note runs with explicit legacy-font hints. Unrelated package parts, pictures and chart data are retained. Macro-enabled presentations are rejected; master/theme fonts, SmartArt, fields and embedded/chart text are not guaranteed to be converted. Font replacement can change line wrapping; review the slide visually.
+
+`para quality --input slides_unicode.pptx` checks for confidently detected remaining Zawgyi, uncertain script, and supported syntax. Local REST clients can also POST a multipart file to `/api/v1/quality`. A successful result is not a guarantee of spelling, semantic accuracy or layout. File conversions through the CLI and guided mode automatically report quality after saving; batch reports include per-converted-file quality.
+
+`para history enable` opts into local history. It records timestamps, input/output basenames and quality status only (maximum 200 records); no full path, document content or network transfer. Use `para history show`, `para history disable`, and `para history clear` (clear needs confirmation). Guided menu actions 10 and 11 provide quality and history. Python/REST conversions do not record history.
+
+### Manual review report
+
+`para review --input converted.docx --report review.json` identifies detected Zawgyi-like and uncertain Myanmar-script runs without rewriting files. Excel reports sheet/cell, PowerPoint uses actual presentation slide order (including notes), Word and ODT report document part/paragraph plus text segment, and raw text reports line/column. Word page pagination varies by renderer and is deliberately not guessed. Use `--show-text` only when you want excerpts; by default reports omit text. Guided mode option 12 offers review, and quality reports include locations automatically when detection flags runs. `/api/v1/review` accepts a multipart file and optional `show_text`. Reports list up to 500 findings and count all checked findings. Uncertain text may be valid ethnic-language Unicode; manually review rather than forcing conversion.

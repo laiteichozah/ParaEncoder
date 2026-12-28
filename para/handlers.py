@@ -54,6 +54,7 @@ PLAIN_TEXT_EXTENSIONS = {
 DOCX_EXTENSIONS = {".docx"}
 XLSX_EXTENSIONS = {".xlsx", ".xlsm"}
 ODT_EXTENSIONS = {".odt"}
+PPTX_EXTENSIONS = {".pptx"}
 RTF_EXTENSIONS = {".rtf"}
 
 
@@ -241,6 +242,25 @@ class OdtHandler(FileHandler):
         return path.suffix.lower() in ODT_EXTENSIONS
 
 
+class PptxHandler(FileHandler):
+    """PowerPoint slide text, tables, grouped shapes and notes."""
+    def __init__(self):
+        try:import lxml
+        except ImportError:raise ImportError("PowerPoint support requires paraencoder[office].")
+
+    def read(self, path: Path) -> str:
+        from para.powerpoint import read_pptx_text
+        return read_pptx_text(path)
+
+    def convert(self,input_path,output_path,converter,*,legacy_converter=None):
+        from para.powerpoint import convert_pptx
+        convert_pptx(input_path,output_path,converter,legacy_converter)
+
+    @staticmethod
+    def can_handle(path:Path)->bool:
+        return path.suffix.lower() in PPTX_EXTENSIONS
+
+
 def get_handler(path: Path) -> FileHandler:
     """Get the appropriate handler for a file path."""
     path = Path(path)
@@ -248,12 +268,16 @@ def get_handler(path: Path) -> FileHandler:
 
     if suffix==".docm":
         raise ValueError("Macro-enabled Word files are not supported safely; use a .docx copy.")
+    if suffix in {".pptm",".ppsm",".potm"}:
+        raise ValueError("Macro-enabled presentations are not supported safely; use a .pptx copy.")
     if suffix in DOCX_EXTENSIONS:
         return DocxHandler()
     elif suffix in XLSX_EXTENSIONS:
         return XlsxHandler()
     elif suffix in ODT_EXTENSIONS:
         return OdtHandler()
+    elif suffix in PPTX_EXTENSIONS:
+        return PptxHandler()
     elif suffix in PLAIN_TEXT_EXTENSIONS or suffix == "":
         return PlainTextHandler()
     else:
@@ -267,6 +291,7 @@ def get_supported_extensions() -> set[str]:
     extensions.update(DOCX_EXTENSIONS)
     extensions.update(XLSX_EXTENSIONS)
     extensions.update(ODT_EXTENSIONS)
+    extensions.update(PPTX_EXTENSIONS)
     return extensions
 
 

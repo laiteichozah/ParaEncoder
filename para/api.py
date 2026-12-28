@@ -16,11 +16,13 @@ from para.handlers import is_supported
 from para.io import convert_file
 from para.privacy import NOTICE
 from para.verify import verify_file, report_message
+from para.quality import quality_check
+from para.review import review_file
 
 MAX_FILE_BYTES=5*1024*1024
 MAX_REQUEST_BYTES=MAX_FILE_BYTES+1024*1024
 TEXT_LIMIT=100_000
-OFFICE_EXTS={".docx",".xlsx",".xlsm",".odt"}
+OFFICE_EXTS={".docx",".xlsx",".xlsm",".odt",".pptx"}
 SAFE_CONVERT_EXTS=OFFICE_EXTS|{".txt",".text",".log",".md",".rst",".asc"}
 app=FastAPI(title="ParaEncoder API", version=__version__,description=NOTICE+" Local API; no authentication."
 
@@ -94,6 +96,25 @@ def verify(file: UploadFile=File(...)):
     with tempfile.TemporaryDirectory(prefix="para-api-") as td:
         path=_save_upload(file,td)
         report=verify_file(str(path))
+        report["path"]="uploaded"+path.suffix
+        report["privacy_notice"]=NOTICE
+        return report
+
+@app.post("/api/v1/quality")
+def quality(file: UploadFile=File(...)):
+    with tempfile.TemporaryDirectory(prefix="para-api-") as td:
+        path=_save_upload(file,td)
+        report=quality_check(str(path))
+        report["path"]="uploaded"+path.suffix
+        if report.get("review"):report["review"]["path"]="uploaded"+path.suffix
+        report["privacy_notice"]=NOTICE
+        return report
+
+@app.post("/api/v1/review")
+def review(file: UploadFile=File(...),show_text: bool=Form(False)):
+    with tempfile.TemporaryDirectory(prefix="para-api-") as td:
+        path=_save_upload(file,td)
+        report=review_file(str(path),show_text=show_text)
         report["path"]="uploaded"+path.suffix
         report["privacy_notice"]=NOTICE
         return report

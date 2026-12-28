@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.2.4] - 2026-12-28
+
+- Add read-only manual review with precise file-specific locations: text line/column, Word and ODT paragraph/run, Excel sheet/cell, actual PowerPoint slide order and notes. Include location findings in post-conversion quality reports; excerpts remain off by default.
+
+- Add font-aware PowerPoint (.pptx) slide, table, textbox and speaker-note conversion while preserving unrelated archive parts.
+- Check converted output for remaining Zawgyi, uncertain script and supported syntax; add `quality` command and read-only REST quality endpoint.
+- Add opt-in local conversion metadata history, with view/disable/clear controls; never store document contents, full paths or telemetry.
+
+- Make Q/quit/exit discoverable at interactive prompts; ask for confirmation with No as the default, keeping the current screen on cancellation.
+
+- Show local dependency status at startup and offer explicitly confirmed, per-feature pip installation; add about and dependency commands to interactive command-line mode.
+
+- Redesign interactive modes with high-contrast headings and menu choices, polished file browser, readable reports and separate help for both modes. Keep JSON export and CLI output unchanged.
+- Use a compact QR code with the original support destination and a full quiet zone.
+
+- Automatically inherit the input extension for output filenames without one.
+- Guided and terminal single-file conversion request confirmation before replacing an existing output (default No); CLI scripts can explicitly specify `--overwrite`. The input is always protected.
+- Render privacy notices inside a red-bordered terminal box, with plain text in redirected logs.
+- Add clickable startup and help resource links on supported terminals, with full URLs and plain-text fallback; refresh CLI help with conversion, preview, overwrite and API examples.
+
 ## [0.2.3] - 2026-12-28
 
 - Fix incomplete conversion in explicitly marked Zawgyi Office fonts; migrate converted runs/cells to Noto Sans Myanmar while preserving identifiable Unicode and minority-script text.

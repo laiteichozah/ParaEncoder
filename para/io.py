@@ -8,7 +8,7 @@ import tempfile
 from typing import Optional
 
 from para.convert import zg_to_unicode
-from para.handlers import get_handler, is_supported, PlainTextHandler, DocxHandler, XlsxHandler, OdtHandler
+from para.handlers import get_handler, is_supported, PlainTextHandler, DocxHandler, XlsxHandler, OdtHandler, PptxHandler
 
 
 DEFAULT_ENCODING = "utf-8"
@@ -24,6 +24,31 @@ def write_text(path: str, data: str, *, encoding: str = DEFAULT_ENCODING) -> Non
     Path(path).write_text(data, encoding=encoding)
 
 
+def output_file_path(input_path: str | Path, output_path: str | Path) -> Path:
+    """Inherit the input extension when an output filename has none."""
+    source, target = Path(input_path), Path(output_path)
+    if not target.suffix and source.suffix:
+        if target.is_symlink():
+            raise ValueError("Output must not be a symlink.")
+        if target.is_dir():
+            raise ValueError("Choose an output filename, not a directory.")
+        target = target.with_name(target.name.rstrip(".") + source.suffix)
+    return target
+
+
+def check_output_path(source: Path, target: Path, *, overwrite: bool = False) -> None:
+    if target.resolve() == source.resolve():
+        raise ValueError("Choose a separate output path to protect the original file.")
+    if target.is_symlink() or target.is_dir():
+        raise ValueError("Output must be a regular file, not a directory or symlink.")
+    if target.exists() and not target.is_file():
+        raise ValueError("Output must be a regular file.")
+    if target.exists() and target.samefile(source):
+        raise ValueError("Choose a separate output path to protect the original file.")
+    if target.exists() and not overwrite:
+        raise FileExistsError(f"Output already exists: {target}. Choose another name or explicitly allow overwrite.")
+
+
 def convert_file(
     *,
     input_path: str,
@@ -31,6 +56,7 @@ def convert_file(
     assume_zawgyi: bool = False,
     normalize: bool = True,
     encoding: str = DEFAULT_ENCODING,
+    overwrite: bool = False,
 ) -> str:
     """
     Convert a file from Zawgyi to Unicode and write the result.
@@ -43,16 +69,18 @@ def convert_file(
 
     Returns the converted text. When ``output_path`` is None for plain text
     files, the caller can capture the returned string. For binary formats
-    like .docx and .xlsx, output_path is required.
+    like .docx and .xlsx, output_path is required. Missing extensions are
+    inherited from the input. Existing outputs require overwrite=True.
     """
     input_p = Path(input_path)
     handler = get_handler(input_p)
     if not isinstance(handler, PlainTextHandler) and not output_path:
         raise ValueError("Office documents require --output; the input is never overwritten automatically.")
-    if output_path and Path(output_path).resolve()==input_p.resolve():
-        raise ValueError("Choose a separate output path to protect the original file.")
-    if not isinstance(handler, PlainTextHandler) and Path(output_path).suffix.lower()!=input_p.suffix.lower():
-        raise ValueError("Office output must keep the original extension to preserve format.")
+    target = output_file_path(input_p, output_path) if output_path else None
+    if target is not None:
+        check_output_path(input_p, target, overwrite=overwrite)
+        if not isinstance(handler, PlainTextHandler) and target.suffix.lower()!=input_p.suffix.lower():
+            raise ValueError("Office output must keep the original extension to preserve format.")
 
     # Create converter function
     def converter(text: str) -> str:
@@ -62,12 +90,12 @@ def convert_file(
     if isinstance(handler, PlainTextHandler):
         data = handler.read(input_p, encoding=encoding)
         converted = converter(data)
-        if output_path:
-            target=Path(output_path)
+        if target is not None:
             fd,tmp=tempfile.mkstemp(dir=target.parent,suffix=target.suffix)
             os.close(fd)
             try:
                 with Path(tmp).open("w",encoding=encoding,newline="") as f:f.write(converted)
+                check_output_path(input_p, target, overwrite=overwrite)
                 os.replace(tmp,target)
             finally:
                 Path(tmp).unlink(missing_ok=True)
@@ -75,17 +103,17 @@ def convert_file(
     else:
         # Convert to a temporary sibling, validate it, then atomically replace
         # the destination. On failure neither source nor old destination changes.
-        target=Path(output_path)
         fd,tmp=tempfile.mkstemp(dir=target.parent,suffix=target.suffix)
         os.close(fd)
         try:
-            if isinstance(handler, (DocxHandler, XlsxHandler, OdtHandler)):
+            if isinstance(handler, (DocxHandler, XlsxHandler, OdtHandler, PptxHandler)):
                 handler.convert(input_p, Path(tmp), converter,
                     legacy_converter=lambda value: zg_to_unicode(value, normalize=normalize,
                         force=assume_zawgyi, legacy_font=True))
             else:
                 handler.convert(input_p,Path(tmp),converter)
             text=handler.read(Path(tmp))
+            check_output_path(input_p, target, overwrite=overwrite)
             os.replace(tmp,target)
             return text
         finally:

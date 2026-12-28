@@ -1,46 +1,55 @@
 """Beginner-friendly guided menu for ParaEncoder (no shell execution)."""
 from __future__ import annotations
-import json
 import shlex
 import sys
+from zipfile import BadZipFile
 from pathlib import Path
 from para import __version__
 from para.batch import batch_convert,preview_file,save_report
 from para.convert import zg_to_unicode
 from para.detect import detect_encoding
 from para.handlers import is_supported,get_handler
-from para.io import convert_file
-from para.privacy import NOTICE, display_notice
+from para.io import convert_file, output_file_path
+from para.privacy import display_notice
 from para.verify import verify_file
-from para.branding import banner
+from para.quality import quality_check
+from para.review import review_file
+from para import history
+from para.branding import banner, terminal_link, API_DOCS, resource_text
+from para.terminal_ui import style, safe_text, heading, note, menu, language_scope, guided_help, command_help, format_report
+from para.dependencies import show_dependencies, install_group, GROUPS
 
 class QuitMenu(Exception):
     pass
 
-def ask(prompt: str, default: str="") -> str:
+def ask(prompt: str, default: str="", *, show_default=True) -> str:
     while True:
-        answer=input(prompt+(f" [{default}]" if default else "")+": ").strip()
+        answer=input(style(prompt,"label")+(f" [{safe_text(default)}]" if default and show_default else "")+": ").strip()
         if answer.casefold() in ("q","quit","exit"):
-            if input("Quit ParaEncoder? [y/N]: ").strip().lower() in ("y","yes"):
+            note("Quit","Exit ParaEncoder? Your current input and completed outputs will be kept.","warning")
+            if input(style("Quit ParaEncoder? [y/N]","label")+": ").strip().casefold() in ("y","yes"):
                 raise QuitMenu()
+            note("Continue","Quit cancelled.")
             continue
         return answer or default
 
 def choose(prompt,options,default=""):
     while True:
-        print("\n"+prompt)
-        for k,label in options.items(): print(f"  {k}) {label}"+(" (default)" if k==default else ""))
+        menu(prompt,options,default)
         answer=ask("Choose",default).lower()
         if answer in options:return answer
-        print("Invalid choice.")
+        print(style("Invalid choice.","warning"))
 
 def yes(prompt,default=False):
-    return ask(prompt+" [Y/n]" if default else prompt+" [y/N]","y" if default else "n").lower() in ("y","yes")
+    return ask(prompt+" [Y/n]" if default else prompt+" [y/N]","y" if default else "n",show_default=False).lower() in ("y","yes")
 
-def clean_path(value):
+def clean_path(value, *, resolve=True, sibling_of=None):
     value=value.strip()
     if len(value)>=2 and value[0]==value[-1] and value[0] in ("'",'"'):value=value[1:-1]
-    return Path(value).expanduser().resolve()
+    path=Path(value).expanduser()
+    if sibling_of is not None and not path.is_absolute() and path.parent == Path("."):
+        path=sibling_of.parent/path
+    return path.resolve() if resolve else path.absolute()
 
 def initial_folder():
     downloads=Path.home()/"storage"/"downloads"
@@ -58,10 +67,13 @@ def browse(*,directory=False):
             print(f"Unable to open {folder}: {exc}")
             folder=folder.parent;page=0;continue
         pages=max(1,(len(entries)+19)//20);page=min(page,pages-1)
-        print(f"\nBrowse: {folder}  (page {page+1}/{pages})")
+        heading("File browser")
+        note("Folder",folder)
+        note("Page",f"{page+1}/{pages}")
         visible=entries[page*20:(page+1)*20]
-        for i,p in enumerate(visible,1):print(f"  {i}) {p.name}"+("/" if p.is_dir() else ""))
-        print("  U=parent  N=next  P=previous  D=Downloads  H=Home  G=go to path  0=back")
+        for i,p in enumerate(visible,1):
+            print("  "+style(f"{i:>2}","number")+"  "+style(p.name+("/" if p.is_dir() else ""),"title" if p.is_dir() else "label"))
+        note("Navigation","U=parent  N=next  P=previous  D=Downloads  H=Home  G=go to path  0=back  Q=quit")
         if directory:print("  S=select this folder")
         v=ask("Choose").lower()
         if v=="0":return None
@@ -88,7 +100,7 @@ def browse(*,directory=False):
 
 def pick(*,directory=False):
     while True:
-        raw=ask(("Folder" if directory else "Input file")+" path (F=browse, 0=back)","f")
+        raw=ask(("Folder" if directory else "Input file")+" path (F=browse, 0=back, Q=quit)","f")
         if raw.casefold()=="f":
             return browse(directory=directory)
         if raw=="0":return None
@@ -102,22 +114,101 @@ def choose_output(src:Path,directory=False):
     while True:
         value=ask("Output folder" if directory else "Output file",str(default))
         if value=="0":return None
-        path=clean_path(value)
-        if path==src or path.exists():
-            print("Choose a new location; existing files/folders are not overwritten here.");continue
-        if not directory and path.suffix.lower()!=src.suffix.lower():
+        path=clean_path(value,resolve=directory,sibling_of=None if directory else src)
+        if not directory:
+            try:
+                path=output_file_path(src,path)
+            except ValueError as exc:
+                print(exc);continue
+        if path.resolve()==src.resolve() or path.is_symlink():
+            print("Choose a separate output path to protect the original file.");continue
+        if directory:
+            if path.exists():
+                print("Choose a new output folder; existing folders are not overwritten.");continue
+            return path, False
+        if path.suffix.lower()!=src.suffix.lower():
             print("Use the same extension as the input file.");continue
-        return path
+        if path.is_dir():
+            print("Choose an output filename, not a directory.");continue
+        if path.exists():
+            if not yes(f"Output already exists: {path}. Overwrite?",False):
+                continue
+            return path, True
+        return path, False
 
 def show_report(rep):
-    print(json.dumps(rep,ensure_ascii=False,indent=2))
+    format_report(rep)
 
 def maybe_report(rep):
     if yes("Save a JSON report?",False):
         name=ask("New report path")
         if name:save_report(str(clean_path(name)),rep)
 
+def about():
+    heading("About ParaEncoder")
+    note("Version",__version__)
+    note("Developed by","Laitei")
+    print(resource_text())
+    language_scope()
+    display_notice(file=sys.stdout)
+
+
+def dependency_menu():
+    while True:
+        show_dependencies(detailed=True)
+        options={str(i):"Install " + GROUPS[group][0] for i,group in enumerate(GROUPS,1)}
+        options["0"]="Back"
+        action=choose("Dependency setup",options)
+        if action=="0":return
+        install_group(list(GROUPS)[int(action)-1],yes)
+
+
+def history_menu():
+    while True:
+        enabled=history.enabled()
+        note('History','Enabled (local filenames and status only)' if enabled else 'Disabled (default)')
+        action=choose('Local conversion history',{'1':'View recent entries','2':'Enable','3':'Disable','4':'Clear history','0':'Back'})
+        if action=='0':return
+        if action=='1':
+            for item in history.records():note(item['time'],item['source']+' → '+item['output']+' | '+item['quality'])
+            if not history.records():note('History','No entries.')
+        elif action=='2':
+            if yes('Store local filenames, timestamps and quality status?',False):history.set_enabled(True)
+        elif action=='3':history.set_enabled(False)
+        elif action=='4' and yes('Clear local conversion history?',False):history.clear()
+
+
+def save_history(source,dest,status):
+    try:history.record(source,dest,status)
+    except (OSError,history.sqlite3.Error) as exc:note('History unavailable',exc,'warning')
+
+
+def show_review(report):
+    heading('Manual review report')
+    note('Status',report['status'],'good' if report['status']=='ok' else 'warning')
+    note('Findings',report['finding_count'])
+    for item in report['findings']:
+        note(item['label'],item['location']+' — '+item['reason'],'warning')
+        if item.get('text'):note('Excerpt',item['text'])
+    if report.get('truncated'):note('Notice','Only the first 500 findings are listed; totals cover all checked runs.','warning')
+    if report.get('error'):note('Error',report['error'],'warning')
+    note('Scope',report['scope'])
+    note('Limit',report['limitation'])
+
+
+def show_quality(report):
+    heading('Unicode quality check')
+    note('Status',report['status'],'good' if report['status'] in ('no_myanmar','no_detected_zawgyi') else 'warning')
+    for label,key in [('Zawgyi-like runs','zawgyi_runs'),('Unicode runs','unicode_runs'),('Uncertain runs','unknown_runs'),('Syntax','syntax')]:note(label,report[key])
+    note('Result',report['message'])
+    note('Limit',report['limitation'])
+    if report.get('review'):show_review(report['review'])
+
+
 def guided():
+    heading("Guided interactive mode")
+    note("Guide","Choose a numbered action. Press F to browse files when prompted, or 0 to return.")
+    note("Help","Choose 8 for the step-by-step guide.")
     while True:
         action=choose("Guided mode",{
             "1":"Convert a file (preview first)",
@@ -127,6 +218,11 @@ def guided():
             "5":"Convert pasted text",
             "6":"Local REST API information",
             "7":"About / privacy",
+            "8":"Help / guided instructions",
+            "9":"Dependency status / setup",
+            "10":"Unicode quality check",
+            "11":"Local conversion history",
+            "12":"Manual review report",
             "0":"Back",
         },"1")
         if action=="0":return
@@ -140,56 +236,86 @@ def guided():
                 show_report(report);maybe_report(report)
                 if action=="3":continue
                 if report["changed_units"]==0:
-                    print("Nothing to convert automatically; original file unchanged.");continue
+                    note("Result","Nothing to convert automatically; original file unchanged.","good");continue
                 display_notice()
-                if src.suffix.lower() not in {".txt",".text",".log",".md",".rst",".asc",".docx",".xlsx",".xlsm",".odt"}:
+                if src.suffix.lower() not in {".txt",".text",".log",".md",".rst",".asc",".docx",".xlsx",".xlsm",".odt",".pptx"}:
                     print("Structured/source files may contain keys or program code. Review preview carefully; conversion treats text literally.")
                     if not yes("Continue with raw text conversion?",False):continue
                 if not yes("Convert this file into a separate output?",True):continue
-                dest=choose_output(src)
-                if not dest:continue
+                selected=choose_output(src)
+                if not selected:continue
+                dest, overwrite=selected
                 dest.parent.mkdir(parents=True,exist_ok=True)
-                convert_file(input_path=str(src),output_path=str(dest))
-                print(f"Saved: {dest}")
+                convert_file(input_path=str(src),output_path=str(dest),overwrite=overwrite)
+                heading("Conversion complete")
+                note("Saved",dest,"good")
+                quality=quality_check(str(dest));show_quality(quality);save_history(src,dest,quality["status"])
             elif action=="4":
                 src=pick(directory=True)
                 if not src:continue
                 recursive=yes("Include subfolders?",True)
                 report=batch_convert(str(src),recursive=recursive,dry_run=True)
-                print(f'{report["converted"]} would convert, {report["unchanged"]} unchanged, {report["skipped"]} skipped, {report["failed"]} failed.')
-                for x in report["files"]:print(x["status"].upper()+": "+x["path"]+" — "+x.get("message",x.get("reason","")))
+                show_report(report)
                 maybe_report(report)
                 display_notice()
                 if not yes("Proceed with batch conversion?",False):continue
-                dest=choose_output(src,directory=True)
-                if not dest:continue
+                selected=choose_output(src,directory=True)
+                if not selected:continue
+                dest, _=selected
                 report=batch_convert(str(src),str(dest),recursive=recursive)
+                try:history.record_batch(report)
+                except (OSError,history.sqlite3.Error) as exc:note("History unavailable",exc,"warning")
                 show_report(report);maybe_report(report)
             elif action=="5":
                 text=ask("Paste a line of Burmese text")
                 if not text:continue
-                print("Detected:",detect_encoding(text))
+                note("Detected",detect_encoding(text))
                 display_notice()
-                print("Converted text:",zg_to_unicode(text))
+                note("Converted text",zg_to_unicode(text),"good")
             elif action=="6":
-                print('Install: pip install "paraencoder[all]"\nStart: para serve --port 8000\nDocs: http://127.0.0.1:8000/docs')
+                heading("Local REST API")
+                note("Install",'pip install "paraencoder[api]"')
+                note("Start","para serve --port 8000")
+                print(terminal_link("Local API docs (after starting)","http://127.0.0.1:8000/docs"))
+                print(terminal_link("REST / Python API guide",API_DOCS))
             elif action=="7":
-                banner()
-                print(NOTICE+
-                      "\nOther Myanmar-script languages are not fully supported.\nIssues: https://github.com/laiteichozah/ParaEncoder/issues")
-        except (OSError,ValueError,TypeError,ImportError,UnicodeError) as exc:
-            print(f"Error: {exc}\nYour input was not intentionally overwritten.")
+                about()
+            elif action=="8":
+                guided_help()
+            elif action=="9":
+                dependency_menu()
+            elif action=="10":
+                src=pick()
+                if src:
+                    report=quality_check(str(src));show_quality(report);maybe_report(report)
+            elif action=="11":
+                history_menu()
+            elif action=="12":
+                src=pick()
+                if src:
+                    report=review_file(str(src),show_text=yes("Include text excerpts in review report?",False));show_review(report);maybe_report(report)
+        except (OSError,ValueError,TypeError,ImportError,UnicodeError,BadZipFile,history.sqlite3.Error) as exc:
+            note("Error",exc,"error")
+            note("Safety","Your input was not intentionally overwritten.")
 
 def command_mode():
     from para.cli import main
-    print("Enter ParaEncoder arguments (for example: verify --input file.po). No shell commands are executed.")
+    command_help()
     while True:
-        raw=ask("para (0=back)")
-        if raw=="0":return
+        raw=ask("para (back=menu, Q=quit)")
+        if raw.casefold() in ("0","back"):return
         if not raw:continue
         try:
             argv=shlex.split(raw)
             if argv and argv[0]=="para":argv=argv[1:]
+            if argv==["about"]:
+                about();continue
+            if argv in (["deps"],["dependencies"]):
+                show_dependencies(detailed=True);continue
+            if argv and argv[0]=="install":
+                install_group(argv[1] if len(argv)==2 else "",yes);continue
+            if argv and argv[0].casefold()=="help":
+                argv=argv[1:]+["--help"]
             if not argv or argv==["--interactive"]:
                 print("Enter a subcommand such as detect, convert, verify, preview, batch or serve.");continue
             main(argv)
@@ -199,13 +325,15 @@ def command_mode():
 
 def interactive_main():
     banner()
-    print("For Burmese only; uncertain ethnic-language Unicode is preserved for manual review.")
+    language_scope()
     display_notice(file=sys.stdout)
+    show_dependencies()
     try:
         while True:
-            mode=choose("Choose usage mode",{"1":"Command-line mode","2":"Guided interactive mode","0":"Quit"},"2")
+            mode=choose("Choose usage mode",{"1":"Command-line mode","2":"Guided interactive mode","3":"Dependency status / setup","0":"Quit"},"2")
             if mode=="0":return 0
             if mode=="1":command_mode()
+            elif mode=="3":dependency_menu()
             else:guided()
     except (QuitMenu,KeyboardInterrupt,EOFError):
         print("\nGoodbye!")

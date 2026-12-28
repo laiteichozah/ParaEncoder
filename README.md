@@ -24,14 +24,14 @@ Developed by [Laitei](https://laitei.dev). If ParaEncoder is useful to you, opti
 pip install paraencoder
 ```
 
-For Office document support (.docx, .xlsx, .odt):
+For Office document support (.docx, .xlsx, .odt, .pptx):
 ```bash
 pip install paraencoder[office]
 ```
 
 ## Interactive mode
 
-Run `para` with no arguments to choose between command-line mode and the guided interactive menu. The guided mode lets users select a file by entering its path or pressing F to browse folders (including Termux Downloads), inspect the encoding and proposed changes, and choose a separate output path. Existing files are not overwritten by the guided menu. It also provides folder batch conversion, pasted text conversion and local API information.
+Run `para` with no arguments to choose between command-line mode and the guided interactive menu. The guided mode lets users select a file by entering its path or pressing F to browse folders (including Termux Downloads), inspect the encoding and proposed changes, and choose a separate output path. Existing output files require an explicit confirmation (default No). It also provides folder batch conversion, pasted text conversion and local API information.
 
 The existing subcommands remain available, for example `para convert --input input.txt --output output.txt`. Use `para --version` to see the installed release.
 
@@ -50,6 +50,7 @@ The existing subcommands remain available, for example `para convert --input inp
 - **Microsoft Word:** `.docx` (macro-enabled .docm is deliberately rejected for safety)
 - **Microsoft Excel:** `.xlsx`, `.xlsm`
 - **OpenDocument:** `.odt`
+- **Microsoft PowerPoint:** `.pptx`
 
 ## Usage
 ```python
@@ -231,7 +232,7 @@ The base install is `pip install --upgrade paraencoder`. Office extras do not re
 
 ## File safety
 
-Office conversion requires a distinct output path with the same extension; the input is never silently overwritten. Outputs are written and checked in a temporary sibling file before replacing the destination. Excel formulas and sheet names are preserved. Macro-enabled .xlsm uses openpyxl's keep_vba option; .docm is rejected rather than risking macro loss. Always keep backups of complex Office documents.
+Office conversion requires a distinct output path with the same extension (automatically appended when omitted); the input is never silently overwritten. Outputs are written and checked in a temporary sibling file before replacing the destination. Excel formulas and sheet names are preserved. Macro-enabled .xlsm uses openpyxl's keep_vba option; .docm is rejected rather than risking macro loss. Always keep backups of complex Office documents.
 
 ## Limitations
 - Ambiguous short strings (e.g., ASCII-only) return `"unknown"` and pass through unchanged.
@@ -266,3 +267,29 @@ Issues and pull requests are welcome. Keep changes readable and testable.
 
 ## License
 MIT
+
+### Output filename and overwrite safety (v0.2.4)
+
+Enter `report_unicode` for a Word input to save `report_unicode.docx`; a bare filename in guided mode is placed beside the source. Explicitly mismatched Office extensions are rejected. Existing single-file outputs require Yes/No confirmation (default No); choose a new name if you decline. For non-interactive CLI scripts use `--overwrite` explicitly, or `overwrite=True` in Python `convert_file`. The source cannot be overwritten even with this option. Batch conversion still skips existing outputs. Privacy notices are boxed on terminals, with red borders and normal message text; redirected output stays plain.
+
+Startup links under the support QR code and in `para --help` use clickable labels on compatible terminals and always display full URLs. Unknown terminals and redirected output receive plain URLs. Set `PARA_HYPERLINKS=0` to disable terminal hyperlinks or `PARA_HYPERLINKS=1` to opt in on a compatible terminal. No links are opened automatically.
+
+### Interactive interface
+
+The startup and guided menus use high-contrast headings and distinct colors for actions, results and warnings. Mode 2 displays a readable report (JSON export remains available); choose **8** for guided help. Mode 1 shows example commands; type `help` or `help convert`, or `--help`. `NO_COLOR=1` disables colors. For plain redirected CLI output and API responses, the existing machine-readable formats are unchanged.
+
+At startup, ParaEncoder shows installed and missing core, Office, verification and API packages. Choose **3** from the usage menu or **9** in guided mode for details/setup. Mode 1 accepts `about`, `deps` and `install office` (or `core`, `verify`, `api`). Installation requires a Yes confirmation and never runs on startup. The check only reads local package metadata/import availability; it does not certify compatibility. Node.js is optional and must be installed separately.
+
+At any interactive prompt type `Q`, `quit` or `exit` and press Enter to request exit. `Quit ParaEncoder? [y/N]` defaults to No; saying No returns to the same prompt. In command mode, `back` returns to the mode selector without quitting.
+
+### PowerPoint, output quality, and local history
+
+`para convert --input slides.pptx --output slides_unicode` converts slide text boxes, tables, grouped shapes and speaker-note runs with explicit legacy-font hints. Unrelated package parts, pictures and chart data are retained. Macro-enabled presentations are rejected; master/theme fonts, SmartArt, fields and embedded/chart text are not guaranteed to be converted. Font replacement can change line wrapping; review the slide visually.
+
+`para quality --input slides_unicode.pptx` checks for confidently detected remaining Zawgyi, uncertain script, and supported syntax. Local REST clients can also POST a multipart file to `/api/v1/quality`. A successful result is not a guarantee of spelling, semantic accuracy or layout. File conversions through the CLI and guided mode automatically report quality after saving; batch reports include per-converted-file quality.
+
+`para history enable` opts into local history. It records timestamps, input/output basenames and quality status only (maximum 200 records); no full path, document content or network transfer. Use `para history show`, `para history disable`, and `para history clear` (clear needs confirmation). Guided menu actions 10 and 11 provide quality and history. Python/REST conversions do not record history.
+
+### Manual review report
+
+`para review --input converted.docx --report review.json` identifies detected Zawgyi-like and uncertain Myanmar-script runs without rewriting files. Excel reports sheet/cell, PowerPoint uses actual presentation slide order (including notes), Word and ODT report document part/paragraph plus text segment, and raw text reports line/column. Word page pagination varies by renderer and is deliberately not guessed. Use `--show-text` only when you want excerpts; by default reports omit text. Guided mode option 12 offers review, and quality reports include locations automatically when detection flags runs. `/api/v1/review` accepts a multipart file and optional `show_text`. Reports list up to 500 findings and count all checked findings. Uncertain text may be valid ethnic-language Unicode; manually review rather than forcing conversion.
