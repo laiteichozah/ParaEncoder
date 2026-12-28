@@ -41,6 +41,14 @@ def test_pptx_preserves_parts_text_tables_and_notes(tmp_path):
         assert {n for n in a.namelist() if a.read(n)!=b.read(n)}=={'ppt/slides/slide1.xml','ppt/notesSlides/notesSlide1.xml'}
     assert quality_check(str(dst))['status']=='review_required' # Shan is intentionally protected
 
+
+@pytest.fixture(autouse=True)
+def deterministic_font_inventory(monkeypatch,tmp_path):
+    from para import fonts
+    monkeypatch.setattr(fonts,"discover_fonts",lambda:fonts.FontInventory(
+        ("Noto Sans Myanmar","Arial"),("Noto Sans Myanmar",),"test"))
+    monkeypatch.setenv("XDG_CONFIG_HOME",str(tmp_path/"config"))
+
 @pytest.mark.parametrize('value,status',[(Z,'review_required'),(U,'no_detected_zawgyi'),('English','no_myanmar'),(SHAN,'review_required')])
 def test_quality_categories(tmp_path,value,status):
     p=tmp_path/'test.txt';p.write_text(value,encoding='utf8');original=p.read_bytes();q=quality_check(str(p));assert q['status']==status and p.read_bytes()==original

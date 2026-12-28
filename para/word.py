@@ -1,22 +1,16 @@
 """Edit text and legacy font metadata in OOXML without rebuilding runs."""
 from __future__ import annotations
 import re
+from copy import deepcopy
 from pathlib import Path
 from zipfile import ZipFile
 from para.detect import MYANMAR_RUN, detect_legacy_font_run
+from para.fonts import is_legacy_font, safe_to_migrate_font, font_segments, resolve_font, MYANMAR_DEFAULT, LEGACY_FONTS
 
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 PART = re.compile(r"word/(?:document|header[0-9]+|footer[0-9]+|footnotes|endnotes|comments)\.xml")
 FONT_KEYS = ("cs", "hAnsi", "ascii", "eastAsia")
-LEGACY_FONTS = {"zawgyi","zawgyione","zawgyione2008","zawgyione2009","zawgyi2008","zawgyi2009"}
-UNICODE_FONT = "Noto Sans Myanmar"
-
-def is_legacy_font(name):
-    return bool(name and re.sub(r"[^a-z0-9]", "", name.lower()) in LEGACY_FONTS)
-
-def safe_to_migrate_font(text):
-    labels=[detect_legacy_font_run(m.group()) for m in MYANMAR_RUN.finditer(text)]
-    return bool(labels) and all(x in {"zawgyi","unicode"} for x in labels)
+UNICODE_FONT = MYANMAR_DEFAULT
 
 def parse_xml(data):
     from lxml import etree
@@ -41,7 +35,7 @@ def _style_fonts(styles,sid):
         if fonts is not None:yield fonts
         sid=_style_id(st,W+"basedOn")
 
-def _run_font(run,styles,default_style,default_fonts):
+def _font_maps(run,styles,default_style,default_fonts):
     maps=[];rpr=run.find(W+"rPr");direct=_fonts(rpr)
     if direct is not None:maps.append(direct)
     if rpr is not None:maps.extend(_style_fonts(styles,_style_id(rpr,W+"rStyle")))
@@ -51,14 +45,27 @@ def _run_font(run,styles,default_style,default_fonts):
         pid=_style_id(ppr,W+"pStyle") if ppr is not None else None
         maps.extend(_style_fonts(styles,pid or default_style))
     if default_fonts is not None:maps.append(default_fonts)
-    for fonts in maps:
-        for key in FONT_KEYS:
-            name=fonts.get(W+key)
-            if name:return name
-            if fonts.get(W+key+"Theme"):break
-    return None
+    return maps
 
-def _set_unicode_font(run):
+def _run_font(run,styles,default_style,default_fonts):
+    # Resolve each font slot across its own inheritance chain first.
+    # A direct Latin face does not hide an inherited Myanmar complex font.
+    slots=_effective_slots(_font_maps(run,styles,default_style,default_fonts))
+    return next((slots[key] for key in FONT_KEYS if key in slots),None)
+
+def _effective_slots(maps):
+    slots={}
+    for key in FONT_KEYS:
+        for fonts in maps:
+            val=fonts.get(W+key)
+            theme=fonts.get(W+key+"Theme")
+            if val:
+                slots[key]=val;break
+            if theme:
+                slots[key]="theme:"+theme;break
+    return slots
+
+def _set_unicode_font(run,target=UNICODE_FONT,*,script="myanmar",effective=None):
     from lxml import etree
     rpr=run.find(W+"rPr")
     if rpr is None:
@@ -66,9 +73,42 @@ def _set_unicode_font(run):
     fonts=_fonts(rpr)
     if fonts is None:
         fonts=etree.Element(W+"rFonts");rpr.insert(0,fonts)
+    effective=effective or {}
     for key in FONT_KEYS:
-        if is_legacy_font(fonts.get(W+key)) or key=="cs" or not fonts.get(W+key):
-            fonts.set(W+key,UNICODE_FONT);fonts.attrib.pop(W+key+"Theme",None)
+        current=fonts.get(W+key) or effective.get(key)
+        if (script=="myanmar" and key=="cs") or not current or is_legacy_font(current):
+            fonts.set(W+key,target);fonts.attrib.pop(W+key+"Theme",None)
+
+def _set_script_font(run,kind,plan,effective):
+    if kind=="myanmar":
+        _set_unicode_font(run,plan.myanmar,script=kind,effective=effective);return
+    slot={"latin":"ascii","han":"eastAsia","devanagari":"cs","thai":"cs"}.get(kind)
+    if slot:
+        existing=effective.get(slot)
+        # Leave theme/nonlegacy font declarations intact when they already own this script.
+        target=existing if existing and not existing.startswith("theme:") and not is_legacy_font(existing) else plan.for_script(kind)
+        if target:
+            _set_unicode_font(run,target,script=kind,effective=effective)
+
+def _replace_simple_run(run,segments,plan,effective):
+    # Split only text-only runs. Keep tabs, fields, drawings and other complex
+    # run children intact instead of speculatively rebuilding them.
+    if any(child.tag not in {W+"rPr",W+"t"} for child in run):
+        return False
+    texts=run.findall(W+"t")
+    if len(texts)!=1:return False
+    parent=run.getparent()
+    if parent is None:return False
+    index=parent.index(run)
+    for kind,value in segments:
+        clone=deepcopy(run)
+        node=clone.find(W+"t");node.text=value
+        if value and (value[0].isspace() or value[-1].isspace()):
+            node.set("{http://www.w3.org/XML/1998/namespace}space","preserve")
+        _set_script_font(clone,kind,plan,effective)
+        parent.insert(index,clone);index+=1
+    parent.remove(run)
+    return True
 
 def read_word_text(path: Path):
     lines=[]
@@ -82,8 +122,9 @@ def read_word_text(path: Path):
                     if value:lines.append(value)
     return "\n".join(lines)
 
-def convert_word(input_path: Path,output_path: Path,converter,legacy_converter=None):
+def convert_word(input_path: Path,output_path: Path,converter,legacy_converter=None,font_plan=None):
     from lxml import etree
+    plan=font_plan or resolve_font()
     with ZipFile(input_path) as src,ZipFile(output_path,"w") as dst:
         if "word/document.xml" not in src.namelist():raise ValueError("Invalid Word document: main XML part missing.")
         styles={};default_style=None;default_fonts=None
@@ -98,21 +139,24 @@ def convert_word(input_path: Path,output_path: Path,converter,legacy_converter=N
             data=src.read(info.filename)
             if PART.fullmatch(info.filename):
                 root=parse_xml(data);changed=False
-                for run in root.iter(W+"r"):
+                for run in list(root.iter(W+"r")):
                     hint=is_legacy_font(_run_font(run,styles,default_style,default_fonts))
                     convert=legacy_converter if hint and legacy_converter else converter
-                    any_changed=False;safe_unicode=False;protected_unknown=False
+                    effective=_effective_slots(_font_maps(run,styles,default_style,default_fonts))
+                    node_plans=[]
                     for node in run.findall(W+"t"):
                         original=node.text
                         if not original:continue
                         result=convert(original)
-                        if hint:
-                            labels=[detect_legacy_font_run(m.group()) for m in MYANMAR_RUN.finditer(original)]
-                            safe_unicode |= bool(labels) and all(x in {"zawgyi","unicode"} for x in labels)
-                            protected_unknown |= "unknown" in labels
-                        if result!=original:node.text=result;changed=True;any_changed=True
-                    if hint and (any_changed or (safe_unicode and not protected_unknown)):
-                        _set_unicode_font(run);changed=True
+                        if result!=original:node.text=result;changed=True
+                        if hint:node_plans.append(font_segments(original,result))
+                    if not hint or not node_plans or any(x is None for x in node_plans):continue
+                    kinds={kind for segments in node_plans for kind,value in segments if value}
+                    if "myanmar" not in kinds:continue
+                    if kinds=={"myanmar"}:
+                        _set_unicode_font(run,plan.myanmar,effective=effective);changed=True
+                    elif len(node_plans)==1 and _replace_simple_run(run,node_plans[0],plan,effective):
+                        changed=True
                 if changed:data=etree.tostring(root,encoding="UTF-8",xml_declaration=True,standalone=True)
             dst.writestr(info,data)
         dst.comment=src.comment

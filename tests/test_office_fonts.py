@@ -4,6 +4,14 @@ from para.io import convert_file
 from para.batch import preview_file,batch_convert
 from para.convert import zg_to_unicode
 
+
+@pytest.fixture(autouse=True)
+def deterministic_font_inventory(monkeypatch,tmp_path):
+    from para import fonts
+    monkeypatch.setattr(fonts,"discover_fonts",lambda:fonts.FontInventory(
+        ("Noto Sans Myanmar","Arial"),("Noto Sans Myanmar",),"test"))
+    monkeypatch.setenv("XDG_CONFIG_HOME",str(tmp_path/"config"))
+
 @pytest.mark.parametrize("source,expected", [
  ("အရည္အေသြး","အရည်အသွေး"),("စားသံုးသူ အုပ္စုမ်ား","စားသုံးသူ အုပ်စုများ"),
  ("အႏွစ္ခ်ဳပ္","အနှစ်ချုပ်"),("ပစၥည္း","ပစ္စည်း"),

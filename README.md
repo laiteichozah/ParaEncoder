@@ -75,6 +75,7 @@ Open `para`, choose **2** (recommended), and press Enter. The startup screen dis
 | 10 | Unicode quality check |
 | 11 | Local conversion history (opt-in) |
 | 12 | Manual review report with exact locations |
+| 13 | Unicode Myanmar font settings |
 | 0 | Back to the previous menu |
 | Q | Quit after Yes/No confirmation (default No) |
 
@@ -128,7 +129,7 @@ Unsupported files, symlinks and existing destinations are skipped; unchanged fil
 | Subtitles (text) | `.srt`, `.vtt`, `.sub` |
 | Other | `.eml`, `.mbox` |
 
-Word, Excel, PowerPoint and ODT use font-aware conversion (default replacement font: Noto Sans Myanmar). Document structure and unrelated archive parts are preserved where supported; PowerPoint slide runs, text boxes, tables and notes are supported, not every master/theme font or embedded object. Macro-enabled Word and PowerPoint are rejected; real XLSM VBA has not been comprehensively validated. Google Docs/Sheets/Slides: export a copy as DOCX/XLSX/PPTX or supported ODT, then convert locally. Google-native shortcut files are not offline document files.
+Word, Excel, PowerPoint and ODT use font-aware conversion (prefers installed Pyidaungsu, with installed Unicode Myanmar font fallback). Document structure and unrelated archive parts are preserved where supported; PowerPoint slide runs, text boxes, tables and notes are supported, not every master/theme font or embedded object. Macro-enabled Word and PowerPoint are rejected; real XLSM VBA has not been comprehensively validated. Google Docs/Sheets/Slides: export a copy as DOCX/XLSX/PPTX or supported ODT, then convert locally. Google-native shortcut files are not offline document files.
 
 Text and source-code conversion is raw encoding conversion, not semantic or grammar-aware editing. Preview before converting code, localization keys or structured data. `verify` checks supported formats using parsers when available; it never certifies translation meaning. Binary subtitle files and PDFs are not supported. [Full test matrix and limitations](https://github.com/laiteichozah/ParaEncoder/blob/main/docs/FORMAT_TESTS.md).
 
@@ -170,6 +171,14 @@ All features are free. If ParaEncoder helps you, [Buy Me a Coffee](https://buyme
 <a href="https://buymeacoffee.com/laitei"><img src="https://raw.githubusercontent.com/laiteichozah/ParaEncoder/main/docs/assets/support-qr.png" width="150" alt="QR code to Buy Me a Coffee"></a>
 
 **License:** [MIT](https://github.com/laiteichozah/ParaEncoder/blob/main/LICENSE) · Developed by [Laitei](https://laitei.dev).
+
+## v0.3.0 additions
+
+- Script-aware font handling for converted Word, Excel, PowerPoint and ODT text. Prefer installed Pyidaungsu or another suitable installed Myanmar Unicode font; preserve existing compatible Latin, Chinese, Thai and Devanagari fonts.
+- Inspect or save a local preference with `para fonts list`, `para fonts show`, `para fonts set "Pyidaungsu"` and `para fonts reset`; use guided menu option 13 or `--myanmar-font` on convert, preview and batch.
+- Correct a Myanmar combining-mark ordering issue without guessing ambiguous original text.
+- Preserve Excel formulas and rich text, request recalculation when writing changed workbooks; unchanged workbooks are copied as-is. Cached values in changed workbooks may be unavailable until recalculation.
+- Font availability varies across devices; fonts are not downloaded or embedded. Review converted documents visually. See the [font settings guide](docs/USER_GUIDE.md#unicode-myanmar-font-settings-office-documents).
 
 ## v0.2.5 additions
 

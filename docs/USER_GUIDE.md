@@ -49,7 +49,7 @@ Read [Python API and REST API](API.md).
 
 ### Office legacy fonts
 
-Explicit Zawgyi font metadata is used as a conversion hint in DOCX/XLSX/XLSM/ODT. Migrated text uses Noto Sans Myanmar; install the font locally for correct rendering. Keep the original and inspect the preview. Format preservation is not identical page layout: line wrapping may change, and uncertain or ethnic-language text requires review. For Termux, install `python-lxml` using pkg before installing `paraencoder[office]` if compilation takes too long. REST API extras are optional. See [the test matrix](FORMAT_TESTS.md).
+Explicit Zawgyi font metadata is used as a conversion hint in DOCX/XLSX/XLSM/ODT. Migrated text prefers installed Pyidaungsu, with installed Unicode Myanmar font fallback and configurable selection. Keep the original and inspect the preview. Format preservation is not identical page layout: line wrapping may change, and uncertain or ethnic-language text requires review. For Termux, install `python-lxml` using pkg before installing `paraencoder[office]` if compilation takes too long. REST API extras are optional. See [the test matrix](FORMAT_TESTS.md).
 
 ### Output filename and overwrite safety (v0.2.4)
 
@@ -82,3 +82,45 @@ At any interactive prompt type `Q`, `quit` or `exit` and press Enter to request 
 Long file operations now show actual phases and an activity indicator on terminal stderr. Batch progress reports processed-file count and real completion percentage (including skipped/failed files); it does not estimate intra-file conversion progress. Machine-readable stdout and redirected stderr remain free of progress animation.
 
 LibreOffice Calc `.ods` and Impress `.odp` now support read-only `verify`, `quality`, and `review` via CLI, guided mode, and REST API. Native ODF ZIP/XML verification is bounded and does not rewrite files or execute formulas/scripts. ODS locates stored non-formula cell paragraphs/string values by sheet and stored XML cell index; ODP identifies slide paragraphs and notes. ODS/ODP conversion, preview conversion and batch conversion are **not** supported yet. Existing 72 conversion extensions remain supported.
+
+
+## Unicode Myanmar font settings (Office documents)
+
+ParaEncoder prefers installed **Pyidaungsu**, otherwise chooses an installed
+Unicode Myanmar font (for example Noto Sans Myanmar, Myanmar Text or Padauk).
+Run `para fonts list` to inspect local font families and Myanmar coverage
+where the operating system reports it. Use `para fonts set "Pyidaungsu"`
+to opt in to a device-local saved default and `para fonts reset` to restore
+automatic selection. In Guided mode, choose **13: Unicode Myanmar font
+settings**. Override for one conversion, preview or batch using
+`--myanmar-font "Font Family"`. The local API convert-file and preview forms
+also accept optional `myanmar_font`; an API request does not change the saved
+preference.
+
+Font settings are stored locally only when the user explicitly saves them;
+no fonts or installers are fetched automatically and no data is transmitted.
+If an explicitly requested or saved font is no longer installed, conversion
+reports the issue and falls back to automatic font selection. A new saved
+preference must be installed when a reliable inventory is available. If font
+discovery or glyph coverage is unavailable, ParaEncoder reports that its font
+selection is unverified. It cannot guarantee that a
+recipient's computer has the selected typeface installed.
+
+For converted legacy Office text, Myanmar segments use the selected Unicode
+Myanmar font; mixed Latin, Chinese, Devanagari/Hindi and Thai text keeps
+known nonlegacy typefaces or gets an appropriate fallback where necessary.
+Existing good foreign-language font runs, typed numeric fields, formulas
+and uncertain Myanmar-script text are not rewritten just to change fonts.
+Font fallback does not translate or convert other languages. Simple DOCX
+and PPTX mixed runs can be split while preserving their formatting; complex
+Word runs containing fields/breaks are not reconstructed. Excel uses native
+rich text in mixed-script cells; ODT uses local inline styles when necessary.
+Original document files are never overwritten automatically.
+
+**Excel formulas:** Formula expressions and sheet names are preserved.
+The Excel writing library does not evaluate formulas or retain their result
+caches. When formulas exist, the converted output requests automatic full
+recalculation on open/save (including when the source had manual calculation).
+Open the output in Excel or a compatible spreadsheet application and allow
+recalculation. Cached results may remain unavailable until that application
+calculates them; do not treat ParaEncoder as a formula engine.

@@ -37,13 +37,19 @@ def _word_units(path):
 
 def _excel_units(path):
     from openpyxl import load_workbook
-    wb=load_workbook(path,data_only=False,keep_vba=False)
+    from openpyxl.cell.rich_text import CellRichText,TextBlock
+    wb=load_workbook(path,data_only=False,keep_vba=False,rich_text=True)
     try:
         for sheet in wb.worksheets:
             for row in sheet.iter_rows():
                 for cell in row:
                     loc={'sheet':sheet.title,'cell':cell.coordinate,'location':f'{sheet.title}!{cell.coordinate}'}
                     if cell.data_type!='f' and isinstance(cell.value,str):yield cell.value,is_legacy_font(cell.font.name),loc
+                    elif cell.data_type!='f' and isinstance(cell.value,CellRichText):
+                        for idx,block in enumerate(cell.value,1):
+                            value=block.text if isinstance(block,TextBlock) else str(block)
+                            name=(block.font.rFont if isinstance(block,TextBlock) else None) or cell.font.name
+                            if value:yield value,is_legacy_font(name),{**loc,'run':idx,'location':loc['location']+f' (rich text run {idx})'}
                     if cell.comment and cell.comment.text:
                         yield cell.comment.text,False,{**loc,'location':loc['location']+' (comment)'}
             for attr,sides in [('oddHeader',('left','center','right')),('oddFooter',('center',))]:

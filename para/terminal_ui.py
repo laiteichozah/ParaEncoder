@@ -67,6 +67,7 @@ def guided_help():
     note('10','Check converted output for remaining Zawgyi and ambiguity.')
     note('11','View, enable, disable or clear local conversion history.')
     note('12','Locate remaining Zawgyi or ambiguous script for manual review.')
+    note('13','Choose the local Unicode Myanmar font preference for Office files.')
     note('F / 0','Browse files or return to the previous menu.')
     note('Q','Quit from any interactive prompt; confirm Yes or press Enter to stay.')
     note('Output name','The input extension is inherited when omitted. Overwrite defaults to No.')

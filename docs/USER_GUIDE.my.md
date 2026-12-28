@@ -60,7 +60,7 @@ para batch --input ./documents --output ./converted --recursive --report result.
 
 ### Office font နှင့် Termux
 
-သတ်မှတ်ထားသော Zawgyi font ကို encoding စစ်ဆေးရာတွင် အထောက်အထားတစ်ခုအဖြစ် သုံးပြီး ပြောင်းထားသောစာသားတွင် Noto Sans Myanmar font သတ်မှတ်ပါသည်။ မူရင်းဖိုင်ကို သိမ်းထားပြီး preview ဖြင့် စစ်ဆေးပါ။ တိုင်းရင်းသားစာနှင့် မသေချာသောစာသားကို ကိုယ်တိုင်စစ်ဆေးပါ။ Termux တွင် `pkg install python-lxml` ပြီးမှ `pip install --upgrade "paraencoder[office]"` လုပ်နိုင်သည်။ REST API သီးသန့် optional ဖြစ်သည်။ [စမ်းသပ်ချက်များ](FORMAT_TESTS.md)
+သတ်မှတ်ထားသော Zawgyi font ကို encoding စစ်ဆေးရာတွင် အထောက်အထားတစ်ခုအဖြစ် သုံးပြီး ပြောင်းထားသောစာသားတွင် Pyidaungsu ရှိပါက ဦးစားပေးပြီး မရှိပါက စက်ထဲရှိ မြန်မာ Unicode font ကို ရွေးချယ်ပါသည်။ မူရင်းဖိုင်ကို သိမ်းထားပြီး preview ဖြင့် စစ်ဆေးပါ။ တိုင်းရင်းသားစာနှင့် မသေချာသောစာသားကို ကိုယ်တိုင်စစ်ဆေးပါ။ Termux တွင် `pkg install python-lxml` ပြီးမှ `pip install --upgrade "paraencoder[office]"` လုပ်နိုင်သည်။ REST API သီးသန့် optional ဖြစ်သည်။ [စမ်းသပ်ချက်များ](FORMAT_TESTS.md)
 
 ### ထုတ်ဖိုင်အမည်နှင့် လုံခြုံရေး (v0.2.4)
 

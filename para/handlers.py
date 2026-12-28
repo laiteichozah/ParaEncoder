@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Callable, Optional
@@ -120,9 +121,9 @@ class DocxHandler(FileHandler):
 
     def convert(self, input_path: Path, output_path: Path,
                 converter: Callable[[str], str], *,
-                legacy_converter: Optional[Callable[[str], str]] = None) -> None:
+                legacy_converter: Optional[Callable[[str], str]] = None, font_plan=None) -> None:
         from para.word import convert_word
-        convert_word(input_path, output_path, converter, legacy_converter)
+        convert_word(input_path, output_path, converter, legacy_converter,font_plan)
 
     @staticmethod
     def can_handle(path: Path) -> bool:
@@ -140,13 +141,16 @@ class XlsxHandler(FileHandler):
             )
 
     def read(self, path: Path) -> str:
-        wb = openpyxl.load_workbook(str(path), data_only=True, keep_vba=path.suffix.lower()==".xlsm")
+        from openpyxl.cell.rich_text import CellRichText
+        wb = openpyxl.load_workbook(str(path), data_only=True, keep_vba=path.suffix.lower()==".xlsm",rich_text=True)
         lines = []
-        for sheet in wb.worksheets:
-            for row in sheet.iter_rows():
-                for cell in row:
-                    if cell.value and isinstance(cell.value, str):
-                        lines.append(cell.value)
+        try:
+            for sheet in wb.worksheets:
+                for row in sheet.iter_rows():
+                    for cell in row:
+                        if cell.value and isinstance(cell.value, (str,CellRichText)):
+                            lines.append(str(cell.value))
+        finally:wb.close()
         return "\n".join(lines)
 
     def convert(
@@ -155,50 +159,65 @@ class XlsxHandler(FileHandler):
         output_path: Path,
         converter: Callable[[str], str],
         *, legacy_converter: Optional[Callable[[str], str]] = None,
+        font_plan=None,
     ) -> None:
-        # Load workbook preserving everything (images, charts, etc.)
-        wb = openpyxl.load_workbook(str(input_path), keep_vba=input_path.suffix.lower()==".xlsm")
+        from openpyxl.cell.rich_text import CellRichText
+        from para.fonts import resolve_font
+        from para.excel_fonts import convert_cell
+        plan=font_plan or resolve_font()
+        # Load workbook preserving native rich text, images, charts and formulas.
+        wb = openpyxl.load_workbook(str(input_path), keep_vba=input_path.suffix.lower()==".xlsm",rich_text=True)
 
+        has_formula=False;changed=False
+        def update_text(owner,attr):
+            nonlocal changed
+            old=getattr(owner,attr);new=converter(old)
+            if new!=old:setattr(owner,attr,new);changed=True
         for sheet in wb.worksheets:
             # Convert regular cell values
             for row in sheet.iter_rows():
                 for cell in row:
-                    if cell.data_type != "f" and cell.value and isinstance(cell.value, str):
-                        from copy import copy
-                        from para.word import is_legacy_font, safe_to_migrate_font, UNICODE_FONT
-                        original = cell.value
-                        hint = is_legacy_font(cell.font.name)
-                        convert = legacy_converter if hint and legacy_converter else converter
-                        result = convert(original)
-                        if result != original:
-                            cell.value = result
-                        if hint and (result != original or safe_to_migrate_font(original)):
-                            new_font = copy(cell.font)
-                            new_font.name = UNICODE_FONT
-                            cell.font = new_font
+                    if cell.data_type == "f":
+                        has_formula=True
+                    elif cell.value and isinstance(cell.value, (str,CellRichText)):
+                        changed |= convert_cell(cell,converter,legacy_converter,plan)
 
             # Convert comments
             for row in sheet.iter_rows():
                 for cell in row:
                     if cell.comment and cell.comment.text:
-                        cell.comment.text = converter(cell.comment.text)
+                        update_text(cell.comment,"text")
 
             # Convert header/footer
             if sheet.oddHeader and sheet.oddHeader.center:
                 if sheet.oddHeader.center.text:
-                    sheet.oddHeader.center.text = converter(sheet.oddHeader.center.text)
+                    update_text(sheet.oddHeader.center,"text")
             if sheet.oddHeader and sheet.oddHeader.left:
                 if sheet.oddHeader.left.text:
-                    sheet.oddHeader.left.text = converter(sheet.oddHeader.left.text)
+                    update_text(sheet.oddHeader.left,"text")
             if sheet.oddHeader and sheet.oddHeader.right:
                 if sheet.oddHeader.right.text:
-                    sheet.oddHeader.right.text = converter(sheet.oddHeader.right.text)
+                    update_text(sheet.oddHeader.right,"text")
             if sheet.oddFooter and sheet.oddFooter.center:
                 if sheet.oddFooter.center.text:
-                    sheet.oddFooter.center.text = converter(sheet.oddFooter.center.text)
+                    update_text(sheet.oddFooter.center,"text")
 
+        if not changed:
+            # No content/font change: retain the original bytes and valid caches.
+            wb.close();shutil.copyfile(input_path,output_path);return
+        # openpyxl preserves formula expressions, not their cached results.
+        # Request a complete recalculation in a spreadsheet application rather
+        # than transplanting potentially stale formula caches into new content.
+        if has_formula:
+            from openpyxl.workbook.properties import CalcProperties
+            if wb.calculation is None:wb.calculation=CalcProperties()
+            wb.calculation.calcMode="auto"
+            wb.calculation.fullCalcOnLoad=True
+            wb.calculation.forceFullCalc=True
+            wb.calculation.calcOnSave=True
         # Preserve sheet names and formulas: renaming sheets could break references.
-        wb.save(str(output_path))
+        try:wb.save(str(output_path))
+        finally:wb.close()
 
     @staticmethod
     def can_handle(path: Path) -> bool:
@@ -233,9 +252,9 @@ class OdtHandler(FileHandler):
 
     def convert(self, input_path: Path, output_path: Path,
                 converter: Callable[[str], str], *,
-                legacy_converter: Optional[Callable[[str], str]] = None) -> None:
+                legacy_converter: Optional[Callable[[str], str]] = None,font_plan=None) -> None:
         from para.opendocument import convert_odt
-        convert_odt(input_path, output_path, converter, legacy_converter)
+        convert_odt(input_path, output_path, converter, legacy_converter,font_plan)
 
     @staticmethod
     def can_handle(path: Path) -> bool:
@@ -252,9 +271,9 @@ class PptxHandler(FileHandler):
         from para.powerpoint import read_pptx_text
         return read_pptx_text(path)
 
-    def convert(self,input_path,output_path,converter,*,legacy_converter=None):
+    def convert(self,input_path,output_path,converter,*,legacy_converter=None,font_plan=None):
         from para.powerpoint import convert_pptx
-        convert_pptx(input_path,output_path,converter,legacy_converter)
+        convert_pptx(input_path,output_path,converter,legacy_converter,font_plan)
 
     @staticmethod
     def can_handle(path:Path)->bool:

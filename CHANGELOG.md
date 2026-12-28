@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0] - 2026-12-28
+
+- Add script-aware Office font selection, preferring installed Pyidaungsu, configurable local preferences, compatible non-Myanmar typefaces and per-operation CLI/API overrides.
+- Correct Myanmar combining-mark ordering without guessing ambiguous text.
+- Preserve Excel rich text and formula expressions; request full recalculation in changed workbooks and retain unchanged files byte-for-byte.
+- Extend regression coverage for multilingual documents, preferences, and spreadsheet formula handling.
+
 ## [0.2.5] - 2026-12-28
 
 - Show real terminal batch progress using processed-file counts and percentage; display animated activity and actual stages during single-file operations without estimating completion percentage. Redirected output and machine-readable results remain clean.

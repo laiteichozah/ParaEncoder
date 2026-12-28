@@ -198,3 +198,34 @@ def test_ascii_passthrough():
     """ASCII text passes through unchanged."""
     assert zg_to_unicode("hello world", force=True) == "hello world"
 
+
+
+def test_post_vowel_ra_ha_cluster_order():
+    # Zawgyi-my (ICU 76) agrees with this order. This ambiguous raw
+    # spelling contains a medial RA on the first cluster; keep it rather
+    # than silently guessing the author's intended word.
+    raw = "က်န္ရိျွခင္းႏွင့္"
+    expected = "ကျန်ရြှိခင်းနှင့်"
+    assert zg_to_unicode(raw, legacy_font=True) == expected
+    assert zg_to_unicode(raw, force=True) == expected
+    assert zg_to_unicode("ရိျွ", legacy_font=True) == "ရြှိ"
+
+
+def test_post_vowel_ra_wa_and_following_consonant():
+    assert zg_to_unicode("ကိျြခ", force=True) == "ကြွိခ"
+    assert zg_to_unicode("ကီျွခ", force=True) == "ကြှီခ"
+    # A bare preposed RA belongs to the next syllable instead.
+    assert zg_to_unicode("ရိျခ", force=True) == "ရိခြ"
+    # A correctly spelled legacy sequence is not conflated with the
+    # ambiguous fixture; it converts to the originally authored phrase.
+    assert zg_to_unicode("က်န္ရွိျခင္းႏွင့္", legacy_font=True) == "ကျန်ရှိခြင်းနှင့်"
+
+
+def test_cluster_order_does_not_touch_protected_unicode_runs():
+    unicode_text = "မင်္ဂလာပါ ကျန်ရှိခြင်းနှင့် ကြှိ"
+    shan = "ၵႂၢမ်းတႆး"
+    raw = "ရိျွခင္း"
+    expected = f"{unicode_text} {shan} ရြှိခင်း"
+    assert zg_to_unicode(f"{unicode_text} {shan} {raw}") == expected
+    assert zg_to_unicode(unicode_text) == unicode_text
+    assert zg_to_unicode(shan, legacy_font=True) == shan

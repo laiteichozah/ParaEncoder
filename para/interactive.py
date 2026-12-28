@@ -141,6 +141,8 @@ def choose_output(src:Path,directory=False):
 
 def show_report(rep):
     format_report(rep)
+    if rep.get("myanmar_font"):note("Myanmar font",rep["myanmar_font"])
+    if rep.get("font_warning"):note("Font notice",rep["font_warning"],"warning")
 
 def maybe_report(rep):
     if yes("Save a JSON report?",False):
@@ -208,6 +210,31 @@ def show_quality(report):
     if report.get('review'):show_review(report['review'])
 
 
+def font_menu():
+    from para.fonts import discover_fonts, resolve_font, save_font, PREFERRED_MYANMAR
+    inv=discover_fonts();plan=resolve_font()
+    heading("Unicode Myanmar font")
+    note("Selected",plan.myanmar+" ("+plan.source+")")
+    if plan.warning:note("Font notice",plan.warning,"warning")
+    note("Privacy","Local font inventory only; no automatic downloads or font installation.")
+    choices={"1":"Automatic (prefer installed Pyidaungsu)","2":"Choose and save an installed font","0":"Back"}
+    action=choose("Font settings",choices,"0")
+    if action=="1":
+        if yes("Restore the automatic font preference?",False):
+            save_font(None);note("Selected",resolve_font().myanmar,"good")
+    elif action=="2":
+        names=inv.myanmar if inv.myanmar is not None else tuple(n for n in inv.families if n.casefold() in {x.casefold() for x in PREFERRED_MYANMAR})
+        if names:
+            for name in names[:40]:note("Installed",name)
+        else:note("Inventory","Myanmar glyph coverage unavailable; type the verified local family name.","warning")
+        name=ask("Enter installed Unicode Myanmar font family")
+        if name:
+            chosen=resolve_font(name,strict=True)
+            if chosen.warning:note("Font notice",chosen.warning,"warning")
+            if yes("Save this device-local preference?",False):
+                save_font(chosen.myanmar);note("Selected",chosen.myanmar,"good")
+
+
 def guided():
     heading("Guided interactive mode")
     note("Guide","Choose a numbered action. Press F to browse files when prompted, or 0 to return.")
@@ -226,6 +253,7 @@ def guided():
             "10":"Unicode quality check",
             "11":"Local conversion history",
             "12":"Manual review report",
+            "13":"Unicode Myanmar font settings",
             "0":"Back",
         },"1")
         if action=="0":return
@@ -309,6 +337,8 @@ def guided():
                     show_quality(report);maybe_report(report)
             elif action=="11":
                 history_menu()
+            elif action=="13":
+                font_menu()
             elif action=="12":
                 src=pick(verify_only_ok=True)
                 if src:

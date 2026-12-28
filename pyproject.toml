@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "paraencoder"
-version = "0.2.5"
+version = "0.3.0"
 description = "Burmese text detection and conversion toolkit for Zawgyi and Unicode"
 readme = "README.md"
 requires-python = ">=3.9"

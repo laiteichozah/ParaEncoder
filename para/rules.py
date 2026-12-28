@@ -182,6 +182,12 @@ ZAWGYI_TO_UNICODE_RULES = [
     # Reorder medial RA + consonant
     ("\u103c([\u1000-\u1021])([\u1000-\u1021])?", "\\1\u103c\\2"),
 
+    # A post-base I/II + medial RA followed by WA/HA is a single
+    # legacy cluster. Put both medials before the vowel. A bare RA
+    # before the next consonant may belong to that next syllable;
+    # do not move it back or drop any marks to guess a spelling.
+    ("([\u1000-\u1021])([\u102d\u102e])(\u103c(?:\u103d\u103e?|\u103e))", "\\1\\3\\2"),
+
     # Reorder consonant + medial RA + medial YA
     ("([\u1000-\u1021])\u103c\u103a", "\u103c\\1\u103a"),
 

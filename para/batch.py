@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 from para.convert import zg_to_unicode
+from para.fonts import resolve_font
 from para.detect import MYANMAR_RUN, detect_run, detect_legacy_font_run
 from para.handlers import PlainTextHandler, DocxHandler, XlsxHandler, OdtHandler, PptxHandler, get_handler, is_supported
 from para.io import convert_file
@@ -27,7 +28,8 @@ class Preview:
 
 def preview_file(path: str, *, force: bool = False, normalize: bool = True,
                  show_text: bool = False,
-                 progress: Optional[Callable[[str], None]] = None) -> dict:
+                 progress: Optional[Callable[[str], None]] = None,
+                 myanmar_font: Optional[str] = None) -> dict:
     """Run the actual conversion handler on a disposable file, never the source."""
     def phase(label: str) -> None:
         if progress is not None: progress(label)
@@ -38,6 +40,7 @@ def preview_file(path: str, *, force: bool = False, normalize: bool = True,
         raise ValueError(f"Unsupported or missing input file: {source}")
     handler = get_handler(source)
     report = Preview(str(source))
+    font_plan = None
     def inspect(value: str, legacy_font: bool = False) -> str:
         report.units += 1
         for m in MYANMAR_RUN.finditer(value):
@@ -60,8 +63,9 @@ def preview_file(path: str, *, force: bool = False, normalize: bool = True,
             preview_path=Path(td)/source.name
             phase("Analyzing document")
             if isinstance(handler, (DocxHandler, XlsxHandler, OdtHandler, PptxHandler)):
+                font_plan=resolve_font(myanmar_font)
                 handler.convert(source,preview_path,inspect,
-                    legacy_converter=lambda value: inspect(value,legacy_font=True))
+                    legacy_converter=lambda value: inspect(value,legacy_font=True),font_plan=font_plan)
             else:
                 handler.convert(source,preview_path,inspect)
             phase("Validating preview")
@@ -84,9 +88,9 @@ def preview_file(path: str, *, force: bool = False, normalize: bool = True,
                         changed_font=any(original.read(name)!=result.read(name) for name in ("content.xml","styles.xml") if name in original.namelist())
                     else:
                         from openpyxl import load_workbook
-                        w1=load_workbook(source,keep_vba=source.suffix.lower()==".xlsm")
-                        w2=load_workbook(preview_path,keep_vba=source.suffix.lower()==".xlsm")
-                        changed_font=any(c1.font.name!=c2.font.name
+                        w1=load_workbook(source,keep_vba=source.suffix.lower()==".xlsm",rich_text=True)
+                        w2=load_workbook(preview_path,keep_vba=source.suffix.lower()==".xlsm",rich_text=True)
+                        changed_font=any(c1.font.name!=c2.font.name or c1.value!=c2.value
                             for s1,s2 in zip(w1.worksheets,w2.worksheets)
                             for row1,row2 in zip(s1.iter_rows(),s2.iter_rows())
                             for c1,c2 in zip(row1,row2))
@@ -94,6 +98,9 @@ def preview_file(path: str, *, force: bool = False, normalize: bool = True,
                     if changed_font:report.changed_units=1
     summary=asdict(report)
     summary["message"]=report_message(report.zawgyi_runs,report.unicode_runs,report.unknown_runs)
+    if font_plan is not None:
+        summary["myanmar_font"]=font_plan.myanmar
+        if font_plan.warning:summary["font_warning"]=font_plan.warning
     return summary
 
 def _copy_original(src: Path, dst: Path) -> None:
@@ -109,7 +116,8 @@ def batch_convert(input_dir: str, output_dir: Optional[str] = None, *,
                   recursive: bool = False, dry_run: bool = False,
                   force: bool = False, normalize: bool = True,
                   show_text: bool = False,
-                  progress: Optional[Callable[[int, Optional[int], str], None]] = None) -> dict:
+                  progress: Optional[Callable[[int, Optional[int], str], None]] = None,
+                  myanmar_font: Optional[str] = None) -> dict:
     """Process files independently; progress reports processed/total and current phase.
 
     The denominator is the number of non-directory entries in the initial
@@ -152,14 +160,14 @@ def batch_convert(input_dir: str, output_dir: Optional[str] = None, *,
                     raise FileExistsError("Output already exists; left untouched.")
                 if target not in dst.resolve().parents:
                     raise ValueError("Unsafe output path outside the output folder.")
-            info=preview_file(str(src),force=force,normalize=normalize,show_text=show_text,progress=phase)
+            info=preview_file(str(src),force=force,normalize=normalize,show_text=show_text,progress=phase,myanmar_font=myanmar_font)
             info.pop("path",None)
             entry.update(info)
             changed=bool(info["changed_units"])
             if not dry_run and dst is not None:
                 dst.parent.mkdir(parents=True,exist_ok=True)
                 if changed:
-                    convert_file(input_path=str(src),output_path=str(dst),assume_zawgyi=force,normalize=normalize,progress=phase)
+                    convert_file(input_path=str(src),output_path=str(dst),assume_zawgyi=force,normalize=normalize,progress=phase,myanmar_font=myanmar_font)
                     phase("Checking Unicode quality")
                     entry["quality"]=quality_check(str(dst))
                 else:

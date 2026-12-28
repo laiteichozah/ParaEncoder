@@ -8,6 +8,7 @@ import tempfile
 from typing import Callable, Optional
 
 from para.convert import zg_to_unicode
+from para.fonts import resolve_font
 from para.handlers import get_handler, is_supported, PlainTextHandler, DocxHandler, XlsxHandler, OdtHandler, PptxHandler
 
 
@@ -58,6 +59,7 @@ def convert_file(
     encoding: str = DEFAULT_ENCODING,
     overwrite: bool = False,
     progress: Optional[Callable[[str], None]] = None,
+    myanmar_font: Optional[str] = None,
 ) -> str:
     """
     Convert a file from Zawgyi to Unicode and write the result.
@@ -119,7 +121,8 @@ def convert_file(
             if isinstance(handler, (DocxHandler, XlsxHandler, OdtHandler, PptxHandler)):
                 handler.convert(input_p, Path(tmp), converter,
                     legacy_converter=lambda value: zg_to_unicode(value, normalize=normalize,
-                        force=assume_zawgyi, legacy_font=True))
+                        force=assume_zawgyi, legacy_font=True),
+                    font_plan=resolve_font(myanmar_font))
             else:
                 handler.convert(input_p,Path(tmp),converter)
             phase("Validating converted document")

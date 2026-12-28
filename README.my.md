@@ -75,6 +75,7 @@ para
 | 10 | Unicode Quality Check |
 | 11 | Local History (ကိုယ်တိုင်ဖွင့်မှ သိမ်းပါသည်) |
 | 12 | Manual Review Report |
+| 13 | မြန်မာ Unicode font ရွေးချယ်မှု |
 | 0 | အရင် Menu သို့ ပြန်ခြင်း |
 | Q | ထွက်ရန် Yes/No အတည်ပြုချက် (ပုံသေ No) |
 
@@ -127,7 +128,7 @@ para batch --input ./documents --output ./converted --recursive --report convers
 | Subtitle (စာသား) | `.srt`, `.vtt`, `.sub` |
 | အခြား | `.eml`, `.mbox` |
 
-Word၊ Excel၊ PowerPoint နှင့် ODT တွင် Zawgyi font အချက်အလက်အပေါ် အခြေခံ၍ ပြောင်းပေးပြီး Noto Sans Myanmar ကို သတ်မှတ်ပေးပါသည်။ PowerPoint slide စာသား၊ ဇယား၊ text box နှင့် notes ကို ပြောင်းနိုင်ပါသည်။ Font ပြောင်းလဲမှုကြောင့် စာကြောင်းအရှည်နှင့် page layout အနည်းငယ် ကွာနိုင်ပါသည်။ Macro-enabled Word/PowerPoint ကို မထောက်ပံ့ပါ။ တကယ် macro ပါသော XLSM ကို သီးခြားစစ်ရပါမည်။
+Word၊ Excel၊ PowerPoint နှင့် ODT တွင် Zawgyi font အချက်အလက်အပေါ် အခြေခံ၍ ပြောင်းပေးပြီး Pyidaungsu ရှိပါက ဦးစားပေးပြီး မရှိပါက စက်ထဲရှိ မြန်မာ Unicode font ကို ရွေးချယ်ပါသည်။ PowerPoint slide စာသား၊ ဇယား၊ text box နှင့် notes ကို ပြောင်းနိုင်ပါသည်။ Font ပြောင်းလဲမှုကြောင့် စာကြောင်းအရှည်နှင့် page layout အနည်းငယ် ကွာနိုင်ပါသည်။ Macro-enabled Word/PowerPoint ကို မထောက်ပံ့ပါ။ တကယ် macro ပါသော XLSM ကို သီးခြားစစ်ရပါမည်။
 
 Google Docs၊ Sheets၊ Slides ဖိုင်များကို `.docx`၊ `.xlsx`၊ `.pptx` သို့မဟုတ် ထောက်ပံ့သော `.odt` အဖြစ် download/export လုပ်ပြီး local ပြောင်းနိုင်ပါသည်။ Google-native shortcut ဖိုင်ကို တိုက်ရိုက် မပြောင်းနိုင်ပါ။
 
@@ -171,6 +172,14 @@ ParaEncoder ၏ feature အားလုံး အခမဲ့ဖြစ်ပါ�
 <a href="https://buymeacoffee.com/laitei"><img src="https://raw.githubusercontent.com/laiteichozah/ParaEncoder/main/docs/assets/support-qr.png" width="150" alt="ပံ့ပိုးလိုပါက QR Scan ဖတ်ပါ"></a>
 
 **License:** [MIT](https://github.com/laiteichozah/ParaEncoder/blob/main/LICENSE) · ဖန်တီးသူ [လိုင်သိန်း (Laitei)](https://laitei.dev)။
+
+## v0.3.0 အသစ်ပါဝင်ချက်
+
+- Word၊ Excel၊ PowerPoint နှင့် ODT တွင် မြန်မာစာအတွက် Pyidaungsu ကို ဦးစားပေးပြီး ရှိပြီးသား သင့်တော်သော English၊ Chinese၊ Thai၊ Hindi font များကို ထိန်းသိမ်းပါသည်။
+- `para fonts list`၊ `para fonts show`၊ `para fonts set "Pyidaungsu"`၊ `para fonts reset` သို့မဟုတ် Guided Mode နံပါတ် 13 ဖြင့် font ရွေးချယ်နိုင်ပါသည်။ `--myanmar-font` ဖြင့် တစ်ကြိမ်စာ ရွေးချယ်နိုင်ပါသည်။
+- မြန်မာစာလုံးတွဲ အစီအစဉ်အမှားကို ပြင်ဆင်ထားပြီး မသေချာသော မူရင်းစာကို မခန့်မှန်းပါ။
+- Excel formula နှင့် rich text ကို ထိန်းသိမ်းပြီး ပြောင်းလဲထားသော workbook တွင် တွက်ချက်မှု ပြန်လုပ်ရန် သတ်မှတ်ပေးပါသည်။ Excel တွင် ဖွင့်ပြီး ပြန်တွက်ရန် လိုနိုင်ပါသည်။
+- Font ကို အလိုအလျောက် download သို့မဟုတ် embed မလုပ်ပါ။ ပြောင်းပြီးသားဖိုင်ကို မျက်မြင် ပြန်စစ်ပါ။
 
 ## v0.2.5 အသစ်ပါဝင်ချက်
 
