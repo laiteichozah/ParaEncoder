@@ -1,8 +1,8 @@
-# ParaEncoder 0.2.4 verification / စမ်းသပ်ချက်
+# ParaEncoder 0.2.5 verification / စမ်းသပ်ချက်
 
 ## Results
 
-233 automated tests passed with the Office, verify and API extras installed.
+256 automated tests passed with the Office, verify and API extras installed.
 
 - All 72 advertised extensions receive a representative fixture check: 67 UTF-8 text extensions plus DOCX, XLSX, XLSM, ODT and PPTX. The tests compare the source bytes before and after, and compare converted text fixtures to expected output.
 - DOCX: tested direct/inherited legacy font metadata, preserved Unicode/Shan, nested tables, image + text in one run, fields, line breaks, headers, ZIP package entries and font-only batch conversion.
@@ -18,6 +18,8 @@
 adoc, arb, asc, bat, c, cfg, cjs, conf, cpp, cs, csv, eml, env, ftl, go, h, htm, html, ini, java, js, json, latex, lock, log, man, mbox, md, mediawiki, mjs, nfo, note, org, php, po, pot, properties, ps1, py, rb, readme, resx, rs, rst, sdlxliff, sh, sql, srt, strings, sub, tbx, tex, texi, text, tmx, toml, ts, tsv, txt, vtt, wiki, xhtml, xlf, xliff, xml, yaml, yml.
 
 - Mixed batch regression: six convertible files in dry-run; real batch converted five, copied one unchanged, skipped unsupported and existing output, zero failures; original inputs stayed byte-identical. Manual review locations verified for text, Word, Excel, ODT and reordered PowerPoint slides.
+
+- v0.2.5: real batch progress and single-file stage indicators; ODS/ODP native read-only verification, quality and manual review. Tested valid odfpy files, malformed archives, formula exclusion, original byte preservation and CLI/REST behavior. These two formats do not increase the conversion-extension count.
 
 ## Important limitations
 

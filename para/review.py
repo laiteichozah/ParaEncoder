@@ -4,7 +4,8 @@ from pathlib import Path
 from zipfile import ZipFile
 import posixpath
 from para.detect import MYANMAR_RUN, detect_run, detect_legacy_font_run
-from para.handlers import PLAIN_TEXT_EXTENSIONS, is_supported
+from para.handlers import PLAIN_TEXT_EXTENSIONS, is_verifiable
+from para.odf_verify import odf_units, is_verify_only, SCOPES, LIMITATION
 from para.word import W, PART as WORD_PART, parse_xml, is_legacy_font, _run_font
 from para.powerpoint import A, PART as PPT_PART, legacy_hint, check_presentation
 
@@ -139,8 +140,13 @@ def review_file(path: str, *, show_text=False, max_findings=MAX_FINDINGS):
             'limitation':'Heuristic detection; unknown text may be valid ethnic-language Unicode. Unexamined content is not certified.'}
     units={'.docx':_word_units,'.xlsx':_excel_units,'.xlsm':_excel_units,'.pptx':_ppt_units,'.odt':_odt_units}
     try:
-        if not source.is_file() or not is_supported(source):raise ValueError('Missing or unsupported input.')
-        iterator=units.get(ext,_plain_units)(source)
+        if not source.is_file() or not is_verifiable(source):raise ValueError('Missing or unsupported input.')
+        if is_verify_only(source):
+            report['scope']=SCOPES[ext]+'; stored-cell indices are XML order, not A1 coordinates.' if ext=='.ods' else SCOPES[ext]
+            report['limitation']+=' '+LIMITATION
+            iterator=odf_units(source)
+        else:
+            iterator=units.get(ext,_plain_units)(source)
         for text,legacy,location in iterator:
             for m in MYANMAR_RUN.finditer(text):
                 label=(detect_legacy_font_run if legacy else detect_run)(m.group())

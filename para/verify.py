@@ -11,7 +11,8 @@ import subprocess
 import xml.etree.ElementTree as ET
 
 from para.detect import MYANMAR_RUN,detect_run
-from para.handlers import is_supported,get_handler,PlainTextHandler
+from para.handlers import is_verifiable,get_handler,PlainTextHandler
+from para.odf_verify import is_verify_only,odf_units,SCOPES,LIMITATION
 
 def report_message(zawgyi: int, unicode: int, unknown: int) -> str:
     if not (zawgyi or unicode or unknown):
@@ -79,11 +80,24 @@ def verify_file(path: str) -> dict:
     result={"path":str(source),"extension":ext,"supported":False,
             "format":None,"syntax":"not_checked","scope":"text",
             "zawgyi_runs":0,"unicode_runs":0,"unknown_runs":0,"warnings":[],"message":""}
-    if not source.is_file() or not is_supported(source):
+    if not source.is_file() or not is_verifiable(source):
         result["message"]="Unsupported file type or file not found."
         return result
     result["supported"]=True
     try:
+        if is_verify_only(source):
+            values=[value for value, _, _ in odf_units(source)]
+            result.update(format=ext[1:],syntax="passed",scope=SCOPES[ext])
+            result["warnings"].append(LIMITATION)
+            for value in values:
+                for m in MYANMAR_RUN.finditer(value):
+                    result[detect_run(m.group())+"_runs"]+=1
+            result["message"]=report_message(result["zawgyi_runs"],result["unicode_runs"],result["unknown_runs"])
+            if result["zawgyi_runs"]:
+                result["message"]="Zawgyi-like text detected; use manual review. This format is verification-only."
+                if result["unknown_runs"]:
+                    result["message"]+=" Uncertain runs may be legitimate Shan, Mon, Karen or other Myanmar-script Unicode."
+            return result
         handler=get_handler(source)
         if not isinstance(handler,PlainTextHandler):
             # Use the same format/font-aware inspection as conversion.

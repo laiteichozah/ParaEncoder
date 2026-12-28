@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 import os
 import tempfile
-from typing import Optional
+from typing import Callable, Optional
 
 from para.convert import zg_to_unicode
 from para.handlers import get_handler, is_supported, PlainTextHandler, DocxHandler, XlsxHandler, OdtHandler, PptxHandler
@@ -57,6 +57,7 @@ def convert_file(
     normalize: bool = True,
     encoding: str = DEFAULT_ENCODING,
     overwrite: bool = False,
+    progress: Optional[Callable[[str], None]] = None,
 ) -> str:
     """
     Convert a file from Zawgyi to Unicode and write the result.
@@ -71,7 +72,12 @@ def convert_file(
     files, the caller can capture the returned string. For binary formats
     like .docx and .xlsx, output_path is required. Missing extensions are
     inherited from the input. Existing outputs require overwrite=True.
+    Optional progress receives truthful stage labels, not estimated percentages.
     """
+    def phase(label: str) -> None:
+        if progress is not None: progress(label)
+
+    phase("Checking input and output")
     input_p = Path(input_path)
     handler = get_handler(input_p)
     if not isinstance(handler, PlainTextHandler) and not output_path:
@@ -88,9 +94,12 @@ def convert_file(
 
     # For plain text, we can return the string
     if isinstance(handler, PlainTextHandler):
+        phase("Reading text")
         data = handler.read(input_p, encoding=encoding)
+        phase("Converting text")
         converted = converter(data)
         if target is not None:
+            phase("Writing converted output")
             fd,tmp=tempfile.mkstemp(dir=target.parent,suffix=target.suffix)
             os.close(fd)
             try:
@@ -103,6 +112,7 @@ def convert_file(
     else:
         # Convert to a temporary sibling, validate it, then atomically replace
         # the destination. On failure neither source nor old destination changes.
+        phase("Reading and converting document")
         fd,tmp=tempfile.mkstemp(dir=target.parent,suffix=target.suffix)
         os.close(fd)
         try:
@@ -112,7 +122,9 @@ def convert_file(
                         force=assume_zawgyi, legacy_font=True))
             else:
                 handler.convert(input_p,Path(tmp),converter)
+            phase("Validating converted document")
             text=handler.read(Path(tmp))
+            phase("Saving converted output")
             check_output_path(input_p, target, overwrite=overwrite)
             os.replace(tmp,target)
             return text

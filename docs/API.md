@@ -98,3 +98,9 @@ Responses use 413 for size limits, 415 for unsupported file formats, 422 for inv
 ### Manual review report
 
 `para review --input converted.docx --report review.json` identifies detected Zawgyi-like and uncertain Myanmar-script runs without rewriting files. Excel reports sheet/cell, PowerPoint uses actual presentation slide order (including notes), Word and ODT report document part/paragraph plus text segment, and raw text reports line/column. Word page pagination varies by renderer and is deliberately not guessed. Use `--show-text` only when you want excerpts; by default reports omit text. Guided mode option 12 offers review, and quality reports include locations automatically when detection flags runs. `/api/v1/review` accepts a multipart file and optional `show_text`. Reports list up to 500 findings and count all checked findings. Uncertain text may be valid ethnic-language Unicode; manually review rather than forcing conversion.
+
+## v0.2.5 additions
+
+Long file operations now show actual phases and an activity indicator on terminal stderr. Batch progress reports processed-file count and real completion percentage (including skipped/failed files); it does not estimate intra-file conversion progress. Machine-readable stdout and redirected stderr remain free of progress animation.
+
+LibreOffice Calc `.ods` and Impress `.odp` now support read-only `verify`, `quality`, and `review` via CLI, guided mode, and REST API. Native ODF ZIP/XML verification is bounded and does not rewrite files or execute formulas/scripts. ODS locates stored non-formula cell paragraphs/string values by sheet and stored XML cell index; ODP identifies slide paragraphs and notes. ODS/ODP conversion, preview conversion and batch conversion are **not** supported yet. Existing 72 conversion extensions remain supported.

@@ -21,6 +21,7 @@ from para.review import review_file
 from para import history
 from para.privacy import NOTICE, display_notice
 from para.normalize import normalize_unicode
+from para.progress import ProgressDisplay
 
 
 def _read_input(input_path: Optional[str]) -> str:
@@ -42,7 +43,8 @@ def _cmd_detect(args: argparse.Namespace) -> int:
         if isinstance(handler,PlainTextHandler):
             encoding=detect_encoding(handler.read(Path(args.input)))
         else:
-            report=preview_file(args.input)
+            with ProgressDisplay("Detecting") as progress:
+                report=preview_file(args.input,progress=progress.phase)
             labels={key for key in ("zawgyi","unicode","unknown") if report[key+"_runs"]}
             encoding=next(iter(labels)) if len(labels)==1 else "unknown"
     else:
@@ -68,16 +70,20 @@ def _cmd_convert(args: argparse.Namespace) -> int:
                 if not allow_overwrite:
                     print("Cancelled; existing file unchanged.",file=sys.stderr)
                     return 1
-        converted = convert_file(
-            input_path=args.input,
-            output_path=args.output,
-            assume_zawgyi=args.force,
-            normalize=not args.no_normalize,
-            overwrite=allow_overwrite,
-        )
+        with ProgressDisplay("Conversion") as progress:
+            converted = convert_file(
+                input_path=args.input,
+                output_path=args.output,
+                assume_zawgyi=args.force,
+                normalize=not args.no_normalize,
+                overwrite=allow_overwrite,
+                progress=progress.phase,
+            )
+            if dest is not None:
+                progress.phase("Checking Unicode quality")
+                check=quality_check(str(dest))
         if dest is not None:
             print(f"Saved: {dest}",file=sys.stderr)
-            check=quality_check(str(dest))
             print(f"Quality: {check['status']} — {check['message']}",file=sys.stderr)
             if check.get("review",{}).get("finding_count"):
                 print(f"Manual review: {check['review']['finding_count']} findings. Run para review --input {shlex.quote(str(dest))} for locations.",file=sys.stderr)
@@ -87,14 +93,20 @@ def _cmd_convert(args: argparse.Namespace) -> int:
             sys.stdout.write(converted)
     else:
         data = sys.stdin.read()
-        converted = zg_to_unicode(
-            data,
-            normalize=not args.no_normalize,
-            force=args.force,
-        )
-        if args.output and Path(args.output).exists() and not args.overwrite:
-            raise FileExistsError("Output already exists; use --overwrite to replace it (stdin conversion).")
-        _write_output(converted, args.output)
+        with ProgressDisplay("Conversion") as progress:
+            progress.phase("Converting text")
+            converted = zg_to_unicode(
+                data,
+                normalize=not args.no_normalize,
+                force=args.force,
+            )
+            if args.output and Path(args.output).exists() and not args.overwrite:
+                raise FileExistsError("Output already exists; use --overwrite to replace it (stdin conversion).")
+            if args.output:
+                progress.phase("Writing converted output")
+                _write_output(converted, args.output)
+        if not args.output:
+            _write_output(converted, None)
     return 0
 
 
@@ -106,21 +118,27 @@ def _cmd_normalize(args: argparse.Namespace) -> int:
 
 
 def _cmd_verify(args):
-    report=verify_file(args.input)
+    with ProgressDisplay("Verification") as progress:
+        progress.phase("Analyzing file")
+        report=verify_file(args.input)
     if args.report:save_report(args.report,report)
     print(json.dumps(report,ensure_ascii=False,indent=2))
     return 1 if not report["supported"] or report["syntax"]=="failed" else 0
 
 
 def _cmd_quality(args):
-    report=quality_check(args.input)
+    with ProgressDisplay("Quality check") as progress:
+        progress.phase("Analyzing file")
+        report=quality_check(args.input)
     if args.report:save_report(args.report,report)
     print(json.dumps(report,ensure_ascii=False,indent=2))
     return 0 if report['status'] in ('no_myanmar','no_detected_zawgyi') else 1
 
 
 def _cmd_review(args):
-    report=review_file(args.input,show_text=args.show_text)
+    with ProgressDisplay("Manual review") as progress:
+        progress.phase("Analyzing file")
+        report=review_file(args.input,show_text=args.show_text)
     if args.report:save_report(args.report,report)
     print(json.dumps(report,ensure_ascii=False,indent=2))
     return 0 if report['status']=='ok' else 1
@@ -139,7 +157,8 @@ def _cmd_history(args):
 
 
 def _cmd_preview(args):
-    report=preview_file(args.input,force=args.force,normalize=not args.no_normalize,show_text=args.show_text)
+    with ProgressDisplay("Preview") as progress:
+        report=preview_file(args.input,force=args.force,normalize=not args.no_normalize,show_text=args.show_text,progress=progress.phase)
     if args.report:
         save_report(args.report,report)
     print(json.dumps(report,ensure_ascii=False,indent=2))
@@ -148,8 +167,9 @@ def _cmd_preview(args):
 
 def _cmd_batch(args):
     if not args.dry_run:display_notice()
-    report=batch_convert(args.input,args.output,recursive=args.recursive,dry_run=args.dry_run,
-                         force=args.force,normalize=not args.no_normalize,show_text=args.show_text)
+    with ProgressDisplay("Batch preview" if args.dry_run else "Batch") as progress:
+        report=batch_convert(args.input,args.output,recursive=args.recursive,dry_run=args.dry_run,
+                             force=args.force,normalize=not args.no_normalize,show_text=args.show_text,progress=progress.batch)
     if args.report:
         save_report(args.report,report)
     try:history.record_batch(report)

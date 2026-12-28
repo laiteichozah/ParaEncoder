@@ -170,3 +170,9 @@ All features are free. If ParaEncoder helps you, [Buy Me a Coffee](https://buyme
 <a href="https://buymeacoffee.com/laitei"><img src="https://raw.githubusercontent.com/laiteichozah/ParaEncoder/main/docs/assets/support-qr.png" width="150" alt="QR code to Buy Me a Coffee"></a>
 
 **License:** [MIT](https://github.com/laiteichozah/ParaEncoder/blob/main/LICENSE) · Developed by [Laitei](https://laitei.dev).
+
+## v0.2.5 additions
+
+Long file operations now show actual phases and an activity indicator on terminal stderr. Batch progress reports processed-file count and real completion percentage (including skipped/failed files); it does not estimate intra-file conversion progress. Machine-readable stdout and redirected stderr remain free of progress animation.
+
+LibreOffice Calc `.ods` and Impress `.odp` now support read-only `verify`, `quality`, and `review` via CLI, guided mode, and REST API. Native ODF ZIP/XML verification is bounded and does not rewrite files or execute formulas/scripts. ODS locates stored non-formula cell paragraphs/string values by sheet and stored XML cell index; ODP identifies slide paragraphs and notes. ODS/ODP conversion, preview conversion and batch conversion are **not** supported yet. Existing 72 conversion extensions remain supported.

@@ -266,6 +266,9 @@ def get_handler(path: Path) -> FileHandler:
     path = Path(path)
     suffix = path.suffix.lower()
 
+    from para.odf_verify import is_verify_only
+    if is_verify_only(path):
+        raise ValueError("OpenDocument .ods/.odp support is verification-only; use para verify, not convert.")
     if suffix==".docm":
         raise ValueError("Macro-enabled Word files are not supported safely; use a .docx copy.")
     if suffix in {".pptm",".ppsm",".potm"}:
@@ -300,3 +303,9 @@ def is_supported(path: Path) -> bool:
     path = Path(path)
     suffix = path.suffix.lower()
     return suffix in get_supported_extensions() or suffix == ""
+
+
+def is_verifiable(path: Path) -> bool:
+    """Formats supported by read-only verification, including native ODF."""
+    from para.odf_verify import is_verify_only
+    return is_supported(path) or is_verify_only(path)

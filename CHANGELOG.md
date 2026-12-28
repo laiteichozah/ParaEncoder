@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.5] - 2026-12-28
+
+- Show real terminal batch progress using processed-file counts and percentage; display animated activity and actual stages during single-file operations without estimating completion percentage. Redirected output and machine-readable results remain clean.
+- Add native LibreOffice Calc (.ods) and Impress (.odp) read-only verification, quality and manual review, including bounded ZIP and safe XML parsing. Conversion and batch conversion remain unsupported for these two formats.
+
 ## [0.2.4] - 2026-12-28
 
 - Add read-only manual review with precise file-specific locations: text line/column, Word and ODT paragraph/run, Excel sheet/cell, actual PowerPoint slide order and notes. Include location findings in post-conversion quality reports; excerpts remain off by default.

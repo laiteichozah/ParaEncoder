@@ -75,3 +75,9 @@ curl -F 'file=@document.docx' http://127.0.0.1:8000/api/v1/convert-file -o docum
 ### Manual Review Report
 
 `para review --input converted.docx --report review.json` ဖြင့် မသေချာသော စာသားများကို မူရင်းဖိုင် မပြောင်းလဲဘဲ နေရာအတိအကျ ဖော်ပြနိုင်ပါသည်။ Excel တွင် sheet/cell၊ PowerPoint တွင် slide အစဉ်အမှန်နှင့် notes၊ Word/ODT တွင် paragraph နှင့် စာသားအပိုင်း၊ စာသားဖိုင်များတွင် line/column ကို ပြပါသည်။ Word စာမျက်နှာနံပါတ်မှာ viewer အလိုက် ကွာနိုင်၍ မခန့်မှန်းပါ။ ပုံသေအားဖြင့် စာသားအကြောင်းအရာ မပါပါ။ ကိုယ်တိုင် `--show-text` ရွေးမှသာ စာနမူနာ ပါပါသည်။ Guided mode တွင် 12၊ REST API တွင် `/api/v1/review` ကို အသုံးပြုနိုင်ပါသည်။ အများဆုံး finding ၅၀၀ ကို စာရင်းပြပြီး အားလုံးကို ရေတွက်ပါသည်။ မသေချာသော တိုင်းရင်းသားစာများကို အတင်းမပြောင်းပါနှင့်။
+
+## v0.2.5 အသစ်ပါဝင်ချက်
+
+ဖိုင်ကြီးများ လုပ်ဆောင်ရာတွင် လက်ရှိအဆင့်နှင့် activity indicator ကို terminal တွင် ပြသပါသည်။ Batch မှာ ပြီးစီး/ကျော်/မအောင်မြင်သော ဖိုင်အရေအတွက်ပေါ် အခြေခံ၍ ရာခိုင်နှုန်းအမှန်ကို ဖော်ပြပါသည်။ ဖိုင်တစ်ခုအတွင်း ပြီးစီးနှုန်းကို မခန့်မှန်းပါ။ JSON နှင့် redirected output တွင် animation မပါပါ။
+
+LibreOffice Calc `.ods` နှင့် Impress `.odp` ဖိုင်များကို CLI၊ Guided Mode နှင့် REST API တို့တွင် `verify`၊ `quality`၊ `review` ဖြင့် မူရင်းဖိုင် မပြောင်းဘဲ စစ်ဆေးနိုင်ပါသည်။ XML အချက်အလက်ကိုသာ စစ်ဆေးပြီး formula နှင့် script များကို မ run ပါ။ ODS/ODP ကို convert/preview/batch convert မထောက်ပံ့သေးပါ။ အရင် extension ၇၂ မျိုးကို ပြောင်းနိုင်ဆဲဖြစ်ပါသည်။

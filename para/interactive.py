@@ -8,7 +8,7 @@ from para import __version__
 from para.batch import batch_convert,preview_file,save_report
 from para.convert import zg_to_unicode
 from para.detect import detect_encoding
-from para.handlers import is_supported,get_handler
+from para.handlers import is_supported,get_handler,is_verifiable
 from para.io import convert_file, output_file_path
 from para.privacy import display_notice
 from para.verify import verify_file
@@ -18,6 +18,7 @@ from para import history
 from para.branding import banner, terminal_link, API_DOCS, resource_text
 from para.terminal_ui import style, safe_text, heading, note, menu, language_scope, guided_help, command_help, format_report
 from para.dependencies import show_dependencies, install_group, GROUPS
+from para.progress import ProgressDisplay
 
 class QuitMenu(Exception):
     pass
@@ -55,13 +56,14 @@ def initial_folder():
     downloads=Path.home()/"storage"/"downloads"
     return downloads.resolve() if downloads.is_dir() else Path.cwd()
 
-def browse(*,directory=False):
+def browse(*,directory=False,verify_only_ok=False):
+    supports=is_verifiable if verify_only_ok else is_supported
     folder=initial_folder()
     page=0
     while True:
         try:
             entries=sorted((p for p in folder.iterdir() if not p.is_symlink() and
-                            (p.is_dir() or (not directory and p.is_file() and is_supported(p)))),
+                            (p.is_dir() or (not directory and p.is_file() and supports(p)))),
                            key=lambda p:(not p.is_dir(),p.name.casefold()))
         except OSError as exc:
             print(f"Unable to open {folder}: {exc}")
@@ -90,7 +92,7 @@ def browse(*,directory=False):
         elif v=="g":
             cand=clean_path(ask("Folder or file path"))
             if cand.is_dir():folder=cand;page=0
-            elif not directory and cand.is_file() and is_supported(cand):return cand
+            elif not directory and cand.is_file() and supports(cand):return cand
             else:print("Invalid or unsupported path.")
         elif v.isdigit() and 1<=int(v)<=len(visible):
             p=visible[int(v)-1]
@@ -98,14 +100,15 @@ def browse(*,directory=False):
             else:return p
         else:print("Invalid choice.")
 
-def pick(*,directory=False):
+def pick(*,directory=False,verify_only_ok=False):
+    supports=is_verifiable if verify_only_ok else is_supported
     while True:
         raw=ask(("Folder" if directory else "Input file")+" path (F=browse, 0=back, Q=quit)","f")
         if raw.casefold()=="f":
-            return browse(directory=directory)
+            return browse(directory=directory,verify_only_ok=verify_only_ok)
         if raw=="0":return None
         p=clean_path(raw)
-        if (p.is_dir() if directory else p.is_file() and is_supported(p)):
+        if (p.is_dir() if directory else p.is_file() and supports(p)):
             return p
         print("Path is missing or unsupported.")
 
@@ -228,11 +231,16 @@ def guided():
         if action=="0":return
         try:
             if action in ("1","2","3"):
-                src=pick()
+                src=pick(verify_only_ok=action=="2")
                 if not src:continue
                 if action=="2":
-                    report=verify_file(str(src));show_report(report);maybe_report(report);continue
-                report=preview_file(str(src),show_text=yes("Show short before/after samples?",False))
+                    with ProgressDisplay("Verification") as progress:
+                        progress.phase("Analyzing file")
+                        report=verify_file(str(src))
+                    show_report(report);maybe_report(report);continue
+                show_text=yes("Show short before/after samples?",False)
+                with ProgressDisplay("Preview") as progress:
+                    report=preview_file(str(src),show_text=show_text,progress=progress.phase)
                 show_report(report);maybe_report(report)
                 if action=="3":continue
                 if report["changed_units"]==0:
@@ -246,15 +254,19 @@ def guided():
                 if not selected:continue
                 dest, overwrite=selected
                 dest.parent.mkdir(parents=True,exist_ok=True)
-                convert_file(input_path=str(src),output_path=str(dest),overwrite=overwrite)
+                with ProgressDisplay("Conversion") as progress:
+                    convert_file(input_path=str(src),output_path=str(dest),overwrite=overwrite,progress=progress.phase)
+                    progress.phase("Checking Unicode quality")
+                    quality=quality_check(str(dest))
                 heading("Conversion complete")
                 note("Saved",dest,"good")
-                quality=quality_check(str(dest));show_quality(quality);save_history(src,dest,quality["status"])
+                show_quality(quality);save_history(src,dest,quality["status"])
             elif action=="4":
                 src=pick(directory=True)
                 if not src:continue
                 recursive=yes("Include subfolders?",True)
-                report=batch_convert(str(src),recursive=recursive,dry_run=True)
+                with ProgressDisplay("Batch preview") as progress:
+                    report=batch_convert(str(src),recursive=recursive,dry_run=True,progress=progress.batch)
                 show_report(report)
                 maybe_report(report)
                 display_notice()
@@ -262,7 +274,8 @@ def guided():
                 selected=choose_output(src,directory=True)
                 if not selected:continue
                 dest, _=selected
-                report=batch_convert(str(src),str(dest),recursive=recursive)
+                with ProgressDisplay("Batch") as progress:
+                    report=batch_convert(str(src),str(dest),recursive=recursive,progress=progress.batch)
                 try:history.record_batch(report)
                 except (OSError,history.sqlite3.Error) as exc:note("History unavailable",exc,"warning")
                 show_report(report);maybe_report(report)
@@ -271,7 +284,10 @@ def guided():
                 if not text:continue
                 note("Detected",detect_encoding(text))
                 display_notice()
-                note("Converted text",zg_to_unicode(text),"good")
+                with ProgressDisplay("Conversion") as progress:
+                    progress.phase("Converting pasted text")
+                    converted=zg_to_unicode(text)
+                note("Converted text",converted,"good")
             elif action=="6":
                 heading("Local REST API")
                 note("Install",'pip install "paraencoder[api]"')
@@ -285,15 +301,22 @@ def guided():
             elif action=="9":
                 dependency_menu()
             elif action=="10":
-                src=pick()
+                src=pick(verify_only_ok=True)
                 if src:
-                    report=quality_check(str(src));show_quality(report);maybe_report(report)
+                    with ProgressDisplay("Quality check") as progress:
+                        progress.phase("Analyzing file")
+                        report=quality_check(str(src))
+                    show_quality(report);maybe_report(report)
             elif action=="11":
                 history_menu()
             elif action=="12":
-                src=pick()
+                src=pick(verify_only_ok=True)
                 if src:
-                    report=review_file(str(src),show_text=yes("Include text excerpts in review report?",False));show_review(report);maybe_report(report)
+                    show_text=yes("Include text excerpts in review report?",False)
+                    with ProgressDisplay("Manual review") as progress:
+                        progress.phase("Analyzing file")
+                        report=review_file(str(src),show_text=show_text)
+                    show_review(report);maybe_report(report)
         except (OSError,ValueError,TypeError,ImportError,UnicodeError,BadZipFile,history.sqlite3.Error) as exc:
             note("Error",exc,"error")
             note("Safety","Your input was not intentionally overwritten.")

@@ -12,7 +12,8 @@ from para import __version__
 from para.batch import preview_file
 from para.convert import zg_to_unicode
 from para.detect import detect_encoding, detect_run, MYANMAR_RUN
-from para.handlers import is_supported
+from para.handlers import is_supported,is_verifiable
+from para.odf_verify import VERIFY_ONLY_EXTENSIONS
 from para.io import convert_file
 from para.privacy import NOTICE
 from para.verify import verify_file, report_message
@@ -69,17 +70,17 @@ def convert(body: ConvertInput):
     result.update(text=output,changed=output!=body.text)
     return result
 
-def _save_upload(file: UploadFile, folder: str) -> Path:
+def _save_upload(file: UploadFile, folder: str, *, verify_only_ok=False) -> Path:
     # Use only the suffix supplied by the caller, never an upload path.
     extension=Path(file.filename or "").suffix.lower()
-    if not extension or len(extension)>16 or not is_supported(Path("file"+extension)):
+    if not extension or len(extension)>16 or not (is_verifiable if verify_only_ok else is_supported)(Path("file"+extension)):
         raise HTTPException(status_code=415,detail="Unsupported file extension.")
     data=file.file.read(MAX_FILE_BYTES+1)
     if len(data)>MAX_FILE_BYTES:
         raise HTTPException(status_code=413,detail="File exceeds 5 MiB.")
     path=Path(folder)/("input"+extension)
     path.write_bytes(data)
-    if extension in OFFICE_EXTS:
+    if extension in OFFICE_EXTS or extension in VERIFY_ONLY_EXTENSIONS:
         try:
             with zipfile.ZipFile(path) as z:
                 infos=z.infolist()
@@ -94,7 +95,7 @@ def _save_upload(file: UploadFile, folder: str) -> Path:
 @app.post("/api/v1/verify")
 def verify(file: UploadFile=File(...)):
     with tempfile.TemporaryDirectory(prefix="para-api-") as td:
-        path=_save_upload(file,td)
+        path=_save_upload(file,td,verify_only_ok=True)
         report=verify_file(str(path))
         report["path"]="uploaded"+path.suffix
         report["privacy_notice"]=NOTICE
@@ -103,7 +104,7 @@ def verify(file: UploadFile=File(...)):
 @app.post("/api/v1/quality")
 def quality(file: UploadFile=File(...)):
     with tempfile.TemporaryDirectory(prefix="para-api-") as td:
-        path=_save_upload(file,td)
+        path=_save_upload(file,td,verify_only_ok=True)
         report=quality_check(str(path))
         report["path"]="uploaded"+path.suffix
         if report.get("review"):report["review"]["path"]="uploaded"+path.suffix
@@ -113,7 +114,7 @@ def quality(file: UploadFile=File(...)):
 @app.post("/api/v1/review")
 def review(file: UploadFile=File(...),show_text: bool=Form(False)):
     with tempfile.TemporaryDirectory(prefix="para-api-") as td:
-        path=_save_upload(file,td)
+        path=_save_upload(file,td,verify_only_ok=True)
         report=review_file(str(path),show_text=show_text)
         report["path"]="uploaded"+path.suffix
         report["privacy_notice"]=NOTICE
