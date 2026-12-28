@@ -212,6 +212,23 @@ Detection is deterministic and rule-based. Para checks Zawgyi-specific ordering 
 ## Conversion approach
 Conversion uses an ordered list of regex replacements derived from Parabaik-style mappings. The rules are explicit, unit-tested, and live in `para.rules`. The converter does not attempt Unicode-to-Zawgyi; it only supports Zawgyi-to-Unicode because Unicode is the target canonical encoding.
 
+## Legacy Office font handling (v0.2.3)
+
+Word (.docx), Excel (.xlsx/.xlsm) and OpenDocument (.odt) use an explicitly named Zawgyi font as additional evidence when selecting text for conversion. Converted legacy font runs or cells use Noto Sans Myanmar, an open Unicode font; install that font if your viewer does not have it. Font metadata is not infallible, so inspect previews and manually review mixed/ambiguous or ethnic-language material; never use forced conversion on such files.
+
+Word and ODT now edit text nodes and font/style references directly while copying unrelated archive parts unchanged. This avoids rebuilding Word runs that contain pictures, fields, line breaks and formatting. Excel changes legacy cell font names while retaining existing formatting and skipping formulas. Text-file conversion preserves UTF-8 BOM and CRLF line endings. Complex embedded objects and real VBA macros still require separate validation, and line wrapping can change after replacing a legacy font.
+
+**Termux:** install the prebuilt lxml package before Office extras if pip is trying to compile lxml:
+
+```sh
+pkg install python-lxml
+pip install --upgrade "paraencoder[office]"
+```
+
+The base install is `pip install --upgrade paraencoder`. Office extras do not require REST API libraries. `[all]` includes FastAPI and its pydantic-core dependency, which can require a Rust build on Android/Termux; install optional extras only when needed.
+
+[Supported format test matrix and limitations](docs/FORMAT_TESTS.md)
+
 ## File safety
 
 Office conversion requires a distinct output path with the same extension; the input is never silently overwritten. Outputs are written and checked in a temporary sibling file before replacing the destination. Excel formulas and sheet names are preserved. Macro-enabled .xlsm uses openpyxl's keep_vba option; .docm is rejected rather than risking macro loss. Always keep backups of complex Office documents.

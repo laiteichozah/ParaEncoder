@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Iterable
 
-from para.detect import MYANMAR_RUN, detect_run
+from para.detect import MYANMAR_RUN, detect_run, detect_legacy_font_run
 from para.normalize import normalize_unicode
 from para.rules import ZAWGYI_TO_UNICODE_RULES
 
@@ -20,7 +20,7 @@ def _compile_rules(rules: Iterable[tuple[str, str]]) -> list[tuple[re.Pattern[st
 _COMPILED_RULES = _compile_rules(ZAWGYI_TO_UNICODE_RULES)
 
 
-def zg_to_unicode(text: str, *, normalize: bool = True, force: bool = False) -> str:
+def zg_to_unicode(text: str, *, normalize: bool = True, force: bool = False, legacy_font: bool = False) -> str:
     """
     Convert Zawgyi text to Unicode using ordered regex rules.
 
@@ -44,6 +44,6 @@ def zg_to_unicode(text: str, *, normalize: bool = True, force: bool = False) -> 
     # Preserve spaces, punctuation and all runs that are Unicode or ambiguous.
     return MYANMAR_RUN.sub(
         lambda match: convert_run(match.group())
-        if detect_run(match.group()) == "zawgyi" else match.group(),
+        if (detect_legacy_font_run if legacy_font else detect_run)(match.group()) == "zawgyi" else match.group(),
         text,
     )

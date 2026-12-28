@@ -9,8 +9,8 @@ from pathlib import Path
 from typing import Optional
 
 from para.convert import zg_to_unicode
-from para.detect import MYANMAR_RUN, detect_run
-from para.handlers import PlainTextHandler, get_handler, is_supported
+from para.detect import MYANMAR_RUN, detect_run, detect_legacy_font_run
+from para.handlers import PlainTextHandler, DocxHandler, XlsxHandler, OdtHandler, get_handler, is_supported
 from para.io import convert_file
 from para.verify import report_message
 
@@ -32,13 +32,13 @@ def preview_file(path: str, *, force: bool = False, normalize: bool = True,
         raise ValueError(f"Unsupported or missing input file: {source}")
     handler = get_handler(source)
     report = Preview(str(source))
-    def inspect(value: str) -> str:
+    def inspect(value: str, legacy_font: bool = False) -> str:
         report.units += 1
         for m in MYANMAR_RUN.finditer(value):
-            label = detect_run(m.group())
+            label = (detect_legacy_font_run if legacy_font else detect_run)(m.group())
             key = label + "_runs"
             setattr(report, key, getattr(report, key) + 1)
-        converted = zg_to_unicode(value, normalize=normalize, force=force)
+        converted = zg_to_unicode(value, normalize=normalize, force=force, legacy_font=legacy_font)
         if converted != value:
             report.changed_units += 1
             if show_text and len(report.samples) < 5:
@@ -49,8 +49,35 @@ def preview_file(path: str, *, force: bool = False, normalize: bool = True,
     else:
         with tempfile.TemporaryDirectory(prefix="para-preview-") as td:
             preview_path=Path(td)/source.name
-            handler.convert(source,preview_path,inspect)
+            if isinstance(handler, (DocxHandler, XlsxHandler, OdtHandler)):
+                handler.convert(source,preview_path,inspect,
+                    legacy_converter=lambda value: inspect(value,legacy_font=True))
+            else:
+                handler.convert(source,preview_path,inspect)
             handler.read(preview_path)  # verify the format is readable
+            if isinstance(handler, (DocxHandler, XlsxHandler, OdtHandler)) and report.changed_units == 0:
+                from zipfile import ZipFile
+                from para.word import PART, parse_xml
+                with ZipFile(source) as original, ZipFile(preview_path) as result:
+                    if isinstance(handler, DocxHandler):
+                        def font_map(z):
+                            return {name: [tuple(sorted(el.attrib.items()))
+                                for el in parse_xml(z.read(name)).iter(
+                                    "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}rFonts")]
+                                for name in z.namelist() if PART.fullmatch(name)}
+                        changed_font=font_map(original)!=font_map(result)
+                    elif isinstance(handler, OdtHandler):
+                        changed_font=any(original.read(name)!=result.read(name) for name in ("content.xml","styles.xml") if name in original.namelist())
+                    else:
+                        from openpyxl import load_workbook
+                        w1=load_workbook(source,keep_vba=source.suffix.lower()==".xlsm")
+                        w2=load_workbook(preview_path,keep_vba=source.suffix.lower()==".xlsm")
+                        changed_font=any(c1.font.name!=c2.font.name
+                            for s1,s2 in zip(w1.worksheets,w2.worksheets)
+                            for row1,row2 in zip(s1.iter_rows(),s2.iter_rows())
+                            for c1,c2 in zip(row1,row2))
+                        w1.close();w2.close()
+                    if changed_font:report.changed_units=1
     summary=asdict(report)
     summary["message"]=report_message(report.zawgyi_runs,report.unicode_runs,report.unknown_runs)
     return summary

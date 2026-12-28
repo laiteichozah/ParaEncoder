@@ -8,7 +8,7 @@ import tempfile
 from typing import Optional
 
 from para.convert import zg_to_unicode
-from para.handlers import get_handler, is_supported, PlainTextHandler
+from para.handlers import get_handler, is_supported, PlainTextHandler, DocxHandler, XlsxHandler, OdtHandler
 
 
 DEFAULT_ENCODING = "utf-8"
@@ -16,7 +16,7 @@ DEFAULT_ENCODING = "utf-8"
 
 def read_text(path: str, *, encoding: str = DEFAULT_ENCODING) -> str:
     """Read text from a file. For plain text files only."""
-    return Path(path).read_text(encoding=encoding)
+    with Path(path).open("r",encoding=encoding,newline="") as f:return f.read()
 
 
 def write_text(path: str, data: str, *, encoding: str = DEFAULT_ENCODING) -> None:
@@ -67,7 +67,7 @@ def convert_file(
             fd,tmp=tempfile.mkstemp(dir=target.parent,suffix=target.suffix)
             os.close(fd)
             try:
-                Path(tmp).write_text(converted,encoding=encoding)
+                with Path(tmp).open("w",encoding=encoding,newline="") as f:f.write(converted)
                 os.replace(tmp,target)
             finally:
                 Path(tmp).unlink(missing_ok=True)
@@ -79,7 +79,12 @@ def convert_file(
         fd,tmp=tempfile.mkstemp(dir=target.parent,suffix=target.suffix)
         os.close(fd)
         try:
-            handler.convert(input_p,Path(tmp),converter)
+            if isinstance(handler, (DocxHandler, XlsxHandler, OdtHandler)):
+                handler.convert(input_p, Path(tmp), converter,
+                    legacy_converter=lambda value: zg_to_unicode(value, normalize=normalize,
+                        force=assume_zawgyi, legacy_font=True))
+            else:
+                handler.convert(input_p,Path(tmp),converter)
             text=handler.read(Path(tmp))
             os.replace(tmp,target)
             return text

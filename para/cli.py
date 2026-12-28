@@ -10,7 +10,7 @@ from typing import Optional
 from para.convert import zg_to_unicode
 from para.detect import detect_encoding, is_zawgyi
 from para.io import convert_file, read_text, write_text
-from para.handlers import get_handler
+from para.handlers import get_handler, PlainTextHandler
 from pathlib import Path
 from para.batch import preview_file, batch_convert, save_report
 from para.verify import verify_file
@@ -32,8 +32,16 @@ def _write_output(data: str, output_path: Optional[str]) -> None:
 
 
 def _cmd_detect(args: argparse.Namespace) -> int:
-    data = get_handler(Path(args.input)).read(Path(args.input)) if args.input else sys.stdin.read()
-    encoding = detect_encoding(data)
+    if args.input:
+        handler=get_handler(Path(args.input))
+        if isinstance(handler,PlainTextHandler):
+            encoding=detect_encoding(handler.read(Path(args.input)))
+        else:
+            report=preview_file(args.input)
+            labels={key for key in ("zawgyi","unicode","unknown") if report[key+"_runs"]}
+            encoding=next(iter(labels)) if len(labels)==1 else "unknown"
+    else:
+        encoding=detect_encoding(sys.stdin.read())
     sys.stdout.write(f"{encoding}\n")
     return 0
 

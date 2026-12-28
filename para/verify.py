@@ -86,8 +86,14 @@ def verify_file(path: str) -> dict:
     try:
         handler=get_handler(source)
         if not isinstance(handler,PlainTextHandler):
-            values=[handler.read(source)]
-            result.update(format=ext[1:],syntax="passed",scope="document text")
+            # Use the same format/font-aware inspection as conversion.
+            # The temporary output is discarded; source bytes never change.
+            from para.batch import preview_file
+            inspected=preview_file(str(source))
+            for key in ("zawgyi_runs","unicode_runs","unknown_runs"):
+                result[key]=inspected[key]
+            values=[]
+            result.update(format=ext[1:],syntax="passed",scope="document text and explicit legacy font hints")
         else:
             raw=source.read_text(encoding="utf-8-sig")
             values=[raw]

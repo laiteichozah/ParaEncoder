@@ -59,3 +59,27 @@ def detect_encoding(text: str) -> Encoding:
 
 def is_zawgyi(text: str) -> bool:
     return detect_encoding(text) == "zawgyi"
+
+# Explicit legacy fonts provide evidence, not proof, of the encoding.
+_FONT_PROTECTED = re.compile(r"[\u1050-\u1059\u105b-\u105f\u1098-\u109f]")
+_UNICODE_ASAT = re.compile(r"\u103a(?![\u102b-\u1038])")
+_LEGACY_ORDER = re.compile(r"\u1036[\u102f\u1030]")
+_FONT_MEDIAL_SEQUENCE = re.compile(r"\u103a[\u1000-\u1021]\u103c[\u102b\u102c]")
+
+def detect_legacy_font_run(text: str) -> Encoding:
+    """Font-aware classification; retain distinct minority-script and Unicode forms."""
+    if not text or not any("\u1000" <= char <= "\u102a" for char in text):
+        return detect_run(text)
+    if (_EXTENDED.search(text) or _SHAN_CONTEXT.search(text) or _FONT_PROTECTED.search(text)):
+        return "unknown"
+    if _UNI_KINZI.search(text):
+        return "unknown" if detect_run(text) == "unknown" else "unicode"
+    if detect_run(text) == "zawgyi" or _LEGACY_ORDER.search(text):
+        return "zawgyi"
+    if (_UNICODE_ASAT.search(text) and not _LEGACY.search(text)
+            and not _FONT_MEDIAL_SEQUENCE.search(text)):
+        stacks = re.findall(r"([\u1000-\u1021])\u1039([\u1000-\u1021])", text)
+        if "\u1039" not in text or (stacks and all(a == b for a,b in stacks)
+                                    and not _ZG_BARE_ASAT.search(text)):
+            return "unicode"
+    return "zawgyi"

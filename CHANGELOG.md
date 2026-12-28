@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.3] - 2026-12-28
+
+- Fix incomplete conversion in explicitly marked Zawgyi Office fonts; migrate converted runs/cells to Noto Sans Myanmar while preserving identifiable Unicode and minority-script text.
+- Preserve DOCX and ODT package parts and edit text/font references without rebuilding document objects.
+- Improve Excel font migration without changing formulas; maintain preview and batch font-only updates.
+- Preserve UTF-8 BOM and CRLF line endings.
+- Add representative smoke tests for all 71 supported file extensions, localization parser checks, and Office structure regression tests (182 tests passed).
+- Document Termux installation of optional Office dependencies and clarify format limitations.
+
 ## [0.2.2] - 2026-12-28
 
 - Fix Zawgyi short-word detection and prevent conversion of ambiguous extended Myanmar-script runs.

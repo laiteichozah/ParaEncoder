@@ -11,4 +11,4 @@ from para.detect import detect_encoding, is_zawgyi
 from para.convert import zg_to_unicode
 from para.normalize import normalize_unicode
 
-__version__ = "0.2.2"
+__version__ = "0.2.3"

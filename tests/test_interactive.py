@@ -1,3 +1,4 @@
+from para import __version__
 from unittest.mock import patch
 from para.cli import main
 
@@ -22,4 +23,4 @@ def test_guided_convert_file(tmp_path):
 def test_command_mode(capsys):
     with patch("builtins.input",side_effect=["1","--version","0","0"]):
         assert main([])==0
-    assert "0.2.2" in capsys.readouterr().out
+    assert __version__ in capsys.readouterr().out

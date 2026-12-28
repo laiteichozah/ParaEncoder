@@ -1,3 +1,4 @@
+from para import __version__
 import pytest
 pytest.importorskip("fastapi")
 pytest.importorskip("httpx")
@@ -9,7 +10,7 @@ client=TestClient(app)
 
 def test_health():
     r=client.get("/api/v1/health")
-    assert r.status_code==200 and r.json()["version"]=="0.2.2"
+    assert r.status_code==200 and r.json()["version"]==__version__
     assert r.headers["cache-control"]=="no-store"
 
 def test_detect_and_convert():

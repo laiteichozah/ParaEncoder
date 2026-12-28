@@ -68,3 +68,21 @@ ParaEncoder ကို အခမဲ့ အသုံးပြုနိုင်ပ
 <a href="https://buymeacoffee.com/laitei"><img src="docs/assets/support-qr.png" width="184" alt="ပံ့ပိုးလိုပါက QR Scan ဖတ်ပါ"></a>
 
 **License:** MIT
+
+
+## v0.2.3 Office ဖိုင်ပြောင်းလဲမှု ပြင်ဆင်ချက်
+
+Word (.docx)၊ Excel (.xlsx/.xlsm) နှင့် ODT ဖိုင်များတွင် သတ်မှတ်ထားသော Zawgyi font ကို စာသား encoding စစ်ဆေးရာတွင် ထပ်ဆင့်အချက်အလက်အဖြစ် သုံးထားပါသည်။ ပြောင်းပြီးသော legacy font နေရာများတွင် Noto Sans Myanmar Unicode font ကို သတ်မှတ်ပေးပါသည်။ Font သည် encoding အတိအကျကို အမြဲမဖော်ပြနိုင်ပါ။ သို့ဖြစ်၍ ရောနှောနေသောစာသားနှင့် တိုင်းရင်းသားစာများကို preview ကြည့်ပြီး ကိုယ်တိုင်ပြန်လည်စစ်ဆေးပါ။
+
+Word နှင့် ODT တွင် XML စာသားနှင့် font/style အချက်အလက်များကိုသာ ပြင်ဆင်၍ မသက်ဆိုင်သော ဖိုင်အပိုင်းများကို မူရင်းအတိုင်း ထိန်းသိမ်းထားပါသည်။ Excel တွင် formula များကို မပြောင်းဘဲ cell font နှင့် ပုံစံများကို ထိန်းသိမ်းပါသည်။ စာကြောင်းအရှည်၊ font နှင့် စာမျက်နှာအကွာအဝေး အနည်းငယ်ကွာနိုင်ပါသည်။ ရှုပ်ထွေးသော embedded object နှင့် VBA macro များကို အသုံးမပြုမီ သီးခြားစစ်ဆေးပါ။
+
+Termux တွင် lxml ကို compile လုပ်နေပါက:
+
+```bash
+pkg install python-lxml
+pip install --upgrade "paraencoder[office]"
+```
+
+Office မလိုလျှင် `pip install --upgrade paraencoder` သုံးပါ။ REST API ပါသည့် `[all]` extras တွင် Android/Termux အတွက် Rust build လိုအပ်နိုင်ပါသည်။ လိုသော extras ကိုသာ ရွေးပါ။
+
+[စမ်းသပ်ထားသော ဖိုင်အမျိုးအစားများနှင့် ကန့်သတ်ချက်များ](docs/FORMAT_TESTS.md)

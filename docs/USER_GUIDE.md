@@ -45,3 +45,8 @@ Read [Python API and REST API](API.md).
 ## Support
 
 [Website](https://laitei.dev) · [Report issues](https://github.com/laiteichozah/ParaEncoder/issues) · [Buy Me a Coffee (optional)](https://buymeacoffee.com/laitei)
+
+
+### Office legacy fonts
+
+Explicit Zawgyi font metadata is used as a conversion hint in DOCX/XLSX/XLSM/ODT. Migrated text uses Noto Sans Myanmar; install the font locally for correct rendering. Keep the original and inspect the preview. Format preservation is not identical page layout: line wrapping may change, and uncertain or ethnic-language text requires review. For Termux, install `python-lxml` using pkg before installing `paraencoder[office]` if compilation takes too long. REST API extras are optional. See [the test matrix](FORMAT_TESTS.md).

@@ -85,7 +85,7 @@ class PlainTextHandler(FileHandler):
     """Handler for plain text files."""
 
     def read(self, path: Path, encoding: str = "utf-8") -> str:
-        return path.read_text(encoding=encoding)
+        with path.open("r",encoding=encoding,newline="") as f:return f.read()
 
     def convert(
         self,
@@ -96,7 +96,7 @@ class PlainTextHandler(FileHandler):
     ) -> None:
         text = self.read(input_path, encoding=encoding)
         converted = converter(text)
-        output_path.write_text(converted, encoding=encoding)
+        with output_path.open("w",encoding=encoding,newline="") as f:f.write(converted)
 
     @staticmethod
     def can_handle(path: Path) -> bool:
@@ -114,49 +114,14 @@ class DocxHandler(FileHandler):
             )
 
     def read(self, path: Path) -> str:
-        doc = DocxDocument(str(path))
-        paragraphs = [p.text for p in doc.paragraphs]
-        return "\n".join(paragraphs)
+        from para.word import read_word_text
+        return read_word_text(path)
 
-    def convert(
-        self,
-        input_path: Path,
-        output_path: Path,
-        converter: Callable[[str], str],
-    ) -> None:
-        doc = DocxDocument(str(input_path))
-
-        # Convert text in paragraphs
-        for para in doc.paragraphs:
-            for run in para.runs:
-                if run.text:
-                    run.text = converter(run.text)
-
-        # Convert text in tables
-        for table in doc.tables:
-            for row in table.rows:
-                for cell in row.cells:
-                    for para in cell.paragraphs:
-                        for run in para.runs:
-                            if run.text:
-                                run.text = converter(run.text)
-
-        # Convert text in headers/footers
-        for section in doc.sections:
-            for header in [section.header, section.first_page_header, section.even_page_header]:
-                if header:
-                    for para in header.paragraphs:
-                        for run in para.runs:
-                            if run.text:
-                                run.text = converter(run.text)
-            for footer in [section.footer, section.first_page_footer, section.even_page_footer]:
-                if footer:
-                    for para in footer.paragraphs:
-                        for run in para.runs:
-                            if run.text:
-                                run.text = converter(run.text)
-
-        doc.save(str(output_path))
+    def convert(self, input_path: Path, output_path: Path,
+                converter: Callable[[str], str], *,
+                legacy_converter: Optional[Callable[[str], str]] = None) -> None:
+        from para.word import convert_word
+        convert_word(input_path, output_path, converter, legacy_converter)
 
     @staticmethod
     def can_handle(path: Path) -> bool:
@@ -188,6 +153,7 @@ class XlsxHandler(FileHandler):
         input_path: Path,
         output_path: Path,
         converter: Callable[[str], str],
+        *, legacy_converter: Optional[Callable[[str], str]] = None,
     ) -> None:
         # Load workbook preserving everything (images, charts, etc.)
         wb = openpyxl.load_workbook(str(input_path), keep_vba=input_path.suffix.lower()==".xlsm")
@@ -197,7 +163,18 @@ class XlsxHandler(FileHandler):
             for row in sheet.iter_rows():
                 for cell in row:
                     if cell.data_type != "f" and cell.value and isinstance(cell.value, str):
-                        cell.value = converter(cell.value)
+                        from copy import copy
+                        from para.word import is_legacy_font, safe_to_migrate_font, UNICODE_FONT
+                        original = cell.value
+                        hint = is_legacy_font(cell.font.name)
+                        convert = legacy_converter if hint and legacy_converter else converter
+                        result = convert(original)
+                        if result != original:
+                            cell.value = result
+                        if hint and (result != original or safe_to_migrate_font(original)):
+                            new_font = copy(cell.font)
+                            new_font.name = UNICODE_FONT
+                            cell.font = new_font
 
             # Convert comments
             for row in sheet.iter_rows():
@@ -253,21 +230,11 @@ class OdtHandler(FileHandler):
         doc = odf_load(str(path))
         return "\n".join(node.data for node in self._get_text_elements(doc.body))
 
-    def convert(
-        self,
-        input_path: Path,
-        output_path: Path,
-        converter: Callable[[str], str],
-    ) -> None:
-        doc = odf_load(str(input_path))
-
-        # Get all text elements and convert them
-        text_elements = self._get_text_elements(doc.body)
-        for text_node in text_elements:
-            if text_node.data:
-                text_node.data = converter(text_node.data)
-
-        doc.save(str(output_path))
+    def convert(self, input_path: Path, output_path: Path,
+                converter: Callable[[str], str], *,
+                legacy_converter: Optional[Callable[[str], str]] = None) -> None:
+        from para.opendocument import convert_odt
+        convert_odt(input_path, output_path, converter, legacy_converter)
 
     @staticmethod
     def can_handle(path: Path) -> bool:
