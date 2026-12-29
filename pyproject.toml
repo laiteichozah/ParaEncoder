@@ -9,7 +9,7 @@ description = "Burmese text detection and conversion toolkit for Zawgyi and Unic
 readme = "README.md"
 requires-python = ">=3.9"
 authors = [
-  { name = "Para Maintainers" }
+  { name = "Laitei" }
 ]
 license = { text = "MIT" }
 keywords = ["myanmar", "burmese", "zawgyi", "unicode", "text", "conversion"]
