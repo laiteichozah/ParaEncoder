@@ -139,18 +139,16 @@ QProgressBar::chunk {background:#16a6ac}
 QScrollArea {border:none}
 """
 
-class Worker(QObject):
+class Worker(QThread):
     progress = Signal(int, object, str)
     succeeded = Signal(object)
     failed = Signal(str)
-    done = Signal()
-    def __init__(self, op, values):
-        super().__init__(); self.op=op; self.values=values
+    def __init__(self, op, values, parent=None):
+        super().__init__(parent); self.op=op; self.values=values
     @Slot()
     def run(self):
         try: self.succeeded.emit(execute(self.op,self.values,self.progress.emit))
         except Exception as e: self.failed.emit(f"{type(e).__name__}: {e}")
-        finally: self.done.emit()
 
 class Window(QMainWindow):
     def __init__(self, settings=None):
@@ -815,11 +813,15 @@ class Window(QMainWindow):
         self._live_timer.stop()
         self.operation=op;self.tabs.setEnabled(False);self._set_status("Starting…")
         self.progress.setRange(0,0)
-        self.thread=QThread(self);self.worker=Worker(op,values);self.worker.moveToThread(self.thread)
-        self.thread.started.connect(self.worker.run);self.worker.progress.connect(self.on_progress)
-        self.worker.succeeded.connect(self.on_success);self.worker.failed.connect(self.on_failed)
-        self.worker.done.connect(self.thread.quit);self.worker.done.connect(self.worker.deleteLater)
-        self.thread.finished.connect(self.finish);self.thread.finished.connect(self.thread.deleteLater);self.thread.start()
+        # An operation is a single QThread; no separate QObject is destroyed
+        # in the worker thread while its Python slot is still unwinding.
+        self.thread=Worker(op,values,self)
+        self.worker=self.thread
+        self.worker.progress.connect(self.on_progress,Qt.ConnectionType.QueuedConnection)
+        self.worker.succeeded.connect(self.on_success,Qt.ConnectionType.QueuedConnection)
+        self.worker.failed.connect(self.on_failed,Qt.ConnectionType.QueuedConnection)
+        self.thread.finished.connect(self.finish,Qt.ConnectionType.QueuedConnection)
+        self.thread.start()
     @Slot(int,object,str)
     def on_progress(self,done,total,label):
         self._progress_label=(done,total,label);self._render_status()
@@ -852,7 +854,15 @@ class Window(QMainWindow):
         self.dialog("Operation failed",display)
     @Slot()
     def finish(self):
-        self.thread=None;self.worker=None;self.tabs.setEnabled(True)
+        thread=self.thread
+        if thread is None:
+            return
+        # finished can be emitted before native thread-local cleanup completes.
+        # Join before releasing Python wrappers or scheduling QObject deletion.
+        thread.wait()
+        self.thread=None;self.worker=None
+        thread.deleteLater()
+        self.tabs.setEnabled(True)
         if self._live_pending:self._schedule_live_text()
     def closeEvent(self,event):
         if self.thread is not None:
