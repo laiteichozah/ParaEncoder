@@ -1,6 +1,8 @@
 name: Publish ParaEncoder to PyPI
 on:
   workflow_dispatch:
+  push:
+    branches: ['fix/qt-worker-lifecycle']
 permissions:
   contents: read
 jobs:
@@ -50,7 +52,7 @@ jobs:
             echo "::group::${file}"
             export XDG_CONFIG_HOME="$RUNNER_TEMP/para-gui-$(basename "$file")-config"
             export XDG_DATA_HOME="$RUNNER_TEMP/para-gui-$(basename "$file")-data"
-            timeout 240s python -m pytest -vv "$file"
+            timeout 240s python -m pytest -vv -o faulthandler_timeout=60 "$file"
             echo "::endgroup::"
           done
 
