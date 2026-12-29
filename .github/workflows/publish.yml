@@ -41,10 +41,18 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libegl1 libgl1 libopengl0 libxkbcommon0 libfontconfig1 libdbus-1-3 libx11-xcb1 libxcb-cursor0 fonts-dejavu-core
       - run: python -m pip install '.[all,gui,test]'
-      - name: Require working Qt, then run complete suite
+      - name: Require working Qt, then test isolated groups
         run: |
           python -c "from PySide6.QtWidgets import QApplication; app = QApplication([])"
-          python -m pytest
+          mapfile -t core_tests < <(find tests -maxdepth 1 -type f -name 'test_*.py' ! -name 'test_gui*' | sort)
+          python -m pytest -q "${core_tests[@]}"
+          for file in tests/test_gui*.py; do
+            echo "::group::${file}"
+            export XDG_CONFIG_HOME="$RUNNER_TEMP/para-gui-$(basename "$file")-config"
+            export XDG_DATA_HOME="$RUNNER_TEMP/para-gui-$(basename "$file")-data"
+            timeout 240s python -m pytest -vv "$file"
+            echo "::endgroup::"
+          done
 
   installed-wheel-headless:
     needs: build
