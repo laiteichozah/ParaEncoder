@@ -6,6 +6,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -16,17 +17,142 @@ jobs:
       - run: python -m pip install '.[all,test]' build twine
       - run: python -m pytest
       - run: python -m build
-      - run: python -m twine check dist/*
-      - run: python -m pip install --force-reinstall --no-deps dist/*.whl
-      - run: para --version
+      - run: python -m twine check --strict dist/*
       - uses: actions/upload-artifact@v4
         with:
           name: python-package-distributions
           path: dist/
           if-no-files-found: error
+
+  gui-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install '.[all,gui,test]'
+      - name: Require working Qt, then run complete suite
+        run: |
+          python -c "from PySide6.QtWidgets import QApplication; app = QApplication([])"
+          python -m pytest
+
+  installed-wheel-headless:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: python-package-distributions
+          path: dist/
+      - name: Clean wheel, core CLI only
+        working-directory: ${{ runner.temp }}
+        run: |
+          python -m venv para-smoke
+          source para-smoke/bin/activate
+          python -m pip install "$GITHUB_WORKSPACE"/dist/*.whl
+          python -m pip check
+          para --version
+          python - <<'PY'
+          from importlib.metadata import version
+          from importlib.util import find_spec
+          import subprocess
+          from para import __version__
+          assert find_spec("PySide6") is None
+          assert version("paraencoder") == __version__
+          result = subprocess.run(["para", "convert", "--force"], input="မဂၤလာပါ",
+                                  text=True, capture_output=True, check=True)
+          assert result.stdout.strip() == "မင်္ဂလာပါ", result.stdout
+          PY
+
+  installed-wheel-desktop:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: python-package-distributions
+          path: dist/
+      - name: Clean wheel with desktop extras
+        working-directory: ${{ runner.temp }}
+        run: |
+          python -m venv para-smoke
+          source para-smoke/bin/activate
+          wheels=("$GITHUB_WORKSPACE"/dist/*.whl)
+          test "${#wheels[@]}" -eq 1
+          python -m pip install "${wheels[0]}[all,gui]"
+          python -m pip check
+          para --version
+          export XDG_CONFIG_HOME="$RUNNER_TEMP/para-smoke-config"
+          export XDG_DATA_HOME="$RUNNER_TEMP/para-smoke-data"
+          python - <<'PY'
+          from importlib.metadata import distribution, version
+          from pathlib import Path
+          import tempfile
+          from PySide6.QtCore import QSettings, QTimer
+          from PySide6.QtWidgets import QApplication
+          from para import __version__
+          from para.bundled_fonts import font_assets
+          from para.gui import execute
+          from para.gui_policy import PolicyDialog, policy_accepted
+          from para.gui_window import Window, run
+          assert version("paraencoder") == __version__
+          assert any(ep.name == "para-gui" for ep in distribution("paraencoder").entry_points
+                     if ep.group == "gui_scripts")
+          assert set(font_assets()) == {"Myanmar Para Mono", "Noto Sans Myanmar", "Pyidaungsu"}
+          asset_root = next(iter(font_assets().values())).parent.parent
+          for name in ("paraencoder.svg", "paraencoder.ico", "policy-check.svg"):
+              assert (asset_root / name).is_file(), name
+          assert (asset_root / "fonts" / "MyanmarParaMono-Bold.ttf").is_file()
+          assert execute("text", {"text": "မဂၤလာပါ", "force": True})["text"] == "မင်္ဂလာပါ"
+          app = QApplication([])
+          settings = QSettings(str(Path(tempfile.mkdtemp()) / "smoke.ini"), QSettings.Format.IniFormat)
+          assert not policy_accepted(settings)
+          seen = []
+          def handle():
+              widgets = app.topLevelWidgets()
+              dialog = next((w for w in widgets if isinstance(w, PolicyDialog) and w.isVisible()), None)
+              if dialog is not None and "consent" not in seen:
+                  assert not dialog.consent.isChecked()
+                  seen.append("consent")
+                  dialog.language_selector.setCurrentIndex(1)
+                  dialog.consent.setChecked(True)
+                  dialog.accept_button.click()
+              window = next((w for w in widgets if isinstance(w, Window) and w.isVisible()), None)
+              if window is not None:
+                  assert policy_accepted(settings)
+                  assert window.tabs.count() >= 6
+                  seen.append("window")
+                  window.close()
+                  app.quit()
+                  return
+              QTimer.singleShot(25, handle)
+          def expire():
+              app.exit(7)
+          QTimer.singleShot(0, handle)
+          QTimer.singleShot(15000, expire)
+          assert run(settings) == 0
+          assert seen == ["consent", "window"], seen
+          PY
+
   publish:
     if: github.ref == 'refs/heads/main'
-    needs: build
+    needs: [build, gui-tests, installed-wheel-headless, installed-wheel-desktop]
     runs-on: ubuntu-latest
     environment:
       name: pypi

@@ -1,0 +1,13 @@
+Unmodified desktop-local fonts; font licenses remain SIL OFL 1.1, distinct from application MIT license.
+Pyidaungsu Regular: Myanmar Computer Federation NLP copyright holder declares OFL at
+https://mcf.org.mm/myanmar-unicode/1814.html ; official download page https://mcf.org.mm/pyidaungsu-font
+Official source bytes: https://github.com/mcfnlp/Pyidaungsu/blob/ff1cd8dfe8c451244329d7a6181c83e769226cac/Pyidaungsu2.5.3/Release/Pyidaungsu-2.5.3_Regular.ttf
+Embedded name table: Copyright (c) 2014 by MCF. All rights reserved.; Pyidaungsu Regular; Version 2.053; SIL Open Font License Version 1.1.
+Pyidaungsu-COPYRIGHT-OFL.txt reproduces the actual embedded copyright and the full standard OFL text. The upstream older release OFL.txt, preserved separately as Pyidaungsu-OFL.txt, has a different copyright/RFN header (Danh Hong/Myanmar Yinmar), not represented as the embedded copyright of this font.
+Noto Sans Myanmar Regular: https://github.com/notofonts/notofonts.github.io/blob/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-Regular.ttf
+Embedded name table: Copyright 2022 The Noto Project Authors (https://github.com/notofonts/myanmar); Noto Sans Myanmar Regular; version 2.107; SIL OFL 1.1.
+Complete license: https://github.com/notofonts/myanmar/blob/bd348056676051ac9076de5737436f0308b0de29/OFL.txt
+Full authoritative OFL conditions: https://openfontlicense.org/open-font-license-official-text/
+Myanmar Para Mono Regular 0.01: official v0.01 release font, publicly described at https://laitei.dev/font-specimen.html. Exact unchanged TTF matches release Git blob 0e4093200106aed811f8df5deecb3ebb8e4592e4; SHA256 aa9e9c0c79dc16c8c351a00e9f5bc52306b9076ff227b073b0a6549346b8a3a5. Embedded font license is SIL OFL 1.1 and identifies Prahita OpenSource Project, JetBrains Mono Project Authors, Noto Project Authors, and Myanmar Para Mono modifications 2026. Complete copyright notices and OFL supplied in MyanmarParaMono-OFL-1.1.txt.
+
+Myanmar Para Mono Bold 0.01: official matching unmodified Bold release TTF (Git blob a3da34a7a5aae44c1d0c6eedb32610e80684622a, SHA256 ea92a826febcd359ff6d71b540166264cccc4c3696d5d7ea5fdda68ddceb7d4e), same OFL 1.1 and copyright notice as Regular. Registered app-locally for the desktop heading, not installed in the OS.

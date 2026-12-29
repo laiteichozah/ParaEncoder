@@ -253,6 +253,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version",action="version",version=__version__)
     sub = parser.add_subparsers(dest="command", required=True)
 
+    gui_parser = sub.add_parser("gui", help="Launch the optional desktop GUI")
+    from para.gui import launch
+    gui_parser.set_defaults(func=lambda args: launch())
+
     detect_parser = sub.add_parser("detect", help="Detect encoding of input text")
     detect_parser.add_argument("--input", help="Input file path; defaults to stdin")
     detect_parser.set_defaults(func=_cmd_detect)
@@ -335,6 +339,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Optional[list[str]] = None) -> int:
     argv=list(sys.argv[1:] if argv is None else argv)
+    if argv in (["--gui"], ["gui"]):
+        from para.gui import launch
+        return launch()
     if not argv or argv==["--interactive"]:
         from para.interactive import interactive_main
         return interactive_main()

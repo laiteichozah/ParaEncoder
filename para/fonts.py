@@ -15,6 +15,7 @@ import unicodedata
 from typing import Optional
 
 from para.detect import MYANMAR_RUN, detect_legacy_font_run
+from para.bundled_fonts import font_assets
 
 MYANMAR_DEFAULT = "Noto Sans Myanmar"
 PREFERRED_MYANMAR = ("Pyidaungsu", "Myanmar Text", MYANMAR_DEFAULT, "Noto Serif Myanmar",
@@ -217,7 +218,16 @@ def resolve_font(requested: Optional[str] = None, *, use_saved=True, strict=Fals
     warning = ""
     if selected:
         selected = _clean_name(selected)
-        if not installed:
+        bundled = {name.casefold(): name for name in font_assets()}
+        if selected.casefold() in bundled and selected.casefold() not in installed:
+            # Explicit selection only. App-local assets are NOT OS-installed
+            # fonts; name the requested family without silently preferring it
+            # in Automatic mode or embedding it in the resulting document.
+            selected = bundled[selected.casefold()]
+            warning = ("Selected font is bundled with ParaEncoder for app-local use, not verified "
+                       "as system-installed. Office files reference the family name; "
+                       "install it separately where the document will be opened.")
+        elif not installed:
             if inv.source != "unavailable":
                 if requested is not None and strict:raise ValueError("No installed fonts were found; cannot save the requested family.")
                 selected = None

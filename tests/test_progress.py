@@ -122,7 +122,7 @@ def test_guided_progress_stderr_and_safe_output(tmp_path, capsys):
     source.write_text("ေတာင္", encoding="utf8")
     out = tmp_path / "out.txt"
     with patch("sys.stderr", FakeTTY()) as err, patch("builtins.input", side_effect=[
-        "2", "1", str(source), "n", "n", "y", str(out), "0", "0"
+        "2", "1", str(source), "2", "n", "n", "y", str(out), "0", "0"
     ]):
         assert main([]) == 0
         value = err.getvalue()

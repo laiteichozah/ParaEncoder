@@ -22,7 +22,7 @@ Detection က zawgyi၊ unicode၊ unknown ဆိုပြီး ပြန်ပ
 ## REST API စတင်ခြင်း
 
 ~~~sh
-pip install "paraencoder[all]"
+pip install "paraencoder[all]"  # GUI မပါသော optional tools အားလုံး
 para serve --port 8000
 ~~~
 

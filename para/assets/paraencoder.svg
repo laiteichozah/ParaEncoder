@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#123a4b"/><stop offset="1" stop-color="#087d87"/>
+    </linearGradient>
+    <linearGradient id="arrow" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#acf0e1"/><stop offset="1" stop-color="#49d8c7"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bg)"/>
+  <rect x="5.5" y="5.5" width="117" height="117" rx="26.5" fill="none" stroke="#ffffff" stroke-opacity=".23" stroke-width="3"/>
+  <!-- Original stylized P: the open counter suggests editable text. -->
+  <path fill="#f2f8fb" fill-rule="evenodd" d="M35 30h29c19 0 30 11 30 27 0 17-12 28-30 28H51v18H35zm16 15v25h12c10 0 16-4 16-13s-6-12-16-12z"/>
+  <!-- Two visible directional strokes describe local re-encoding without a cloud. -->
+  <path d="M73 91h25l-8-8m8 8-8 8" fill="none" stroke="url(#arrow)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M55 27h-25l8-8m-8 8 8 8" fill="none" stroke="#78ecdb" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

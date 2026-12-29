@@ -16,7 +16,16 @@ Office ဖိုင်များ စနစ်တကျ ပြောင်း�
 pip install "paraencoder[office]"
 ~~~
 
-Translation file parser နှင့် REST API အပါအဝင် အားလုံးသုံးလိုပါက pip install "paraencoder[all]" ကို အသုံးပြုပါ။
+Translation file parser နှင့် REST API အပါအဝင် GUI မပါသော optional tools အားလုံးအတွက် `pip install "paraencoder[all]"` ကို အသုံးပြုပါ။
+
+Windows/Linux Desktop GUI (Office/Verify ပါဝင်) အတွက်:
+
+~~~sh
+python -m pip install --upgrade "paraencoder[gui]"
+para-gui
+~~~
+
+GUI နှင့် optional tools အားလုံးအတွက် `[all,gui]` သုံးပါ။ `[all]` တွင် Qt GUI မပါပါ။ Desktop ကို ပထမဆုံးဖွင့်ရာတွင် English သို့မဟုတ် မြန်မာဘာသာဖြင့် အသုံးပြုမှု စည်းကမ်းချက်များနှင့် ကိုယ်ရေးအချက်အလက် မူဝါဒကို ဖတ်ရှုသဘောတူမှ ဆက်သုံးနိုင်ပါမည်။ မူဝါဒဗားရှင်းကို စက်တွင်းသာ သိမ်းထားပြီး Help/About တွင် ပြန်ဖတ်နိုင်သည်။ CLI/API အတွက် မလိုပါ။
 
 > [!CAUTION]
 > အရေးကြီးသော Office ဖိုင်များကို အခြားသူ၏ website/server သို့ upload မလုပ်ပါနှင့်။ ParaEncoder ကို local တွင် အသုံးပြုပါ။ Zawgyi နှင့် တိုင်းရင်းသား Unicode တို့ code point များ ထပ်နိုင်သောကြောင့် မသေချာသော စာလုံးများကို ကိုယ်တိုင်စစ်ဆေးပါ။

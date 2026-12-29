@@ -15,7 +15,7 @@ AI tools and online converters can also convert Zawgyi text. If you handle confi
 | 🔒 Data safety | Process locally, keep the original input, confirm before replacing existing output. |
 | 📁 Batch conversion | Process a whole folder of files, including subfolders, with preview and JSON reporting. |
 | 📄 Broad file support | 72 supported extensions, including Word, Excel, PowerPoint and ODT, plus text and localization files. |
-| 🧭 Easy to use | Choose a guided menu instead of memorizing commands, or use the CLI for scripts. |
+| 🧭 Easy to use | Use the bilingual desktop GUI or guided terminal menu; direct CLI is available for scripts. |
 | 🔎 Confidence and review | Preview changes; check output quality and locate possible Zawgyi or ambiguous text. |
 | ⚙️ Flexible | Python API, optional local REST API, optional packages and local opt-in history. |
 
@@ -41,9 +41,11 @@ Install only what you need:
 | Office documents | `pip install --upgrade "paraencoder[office]"` |
 | Additional localization verification | `pip install "paraencoder[verify]"` |
 | Local REST API | `pip install "paraencoder[api]"` |
-| All optional features | `pip install "paraencoder[all]"` |
+| All non-GUI optional features | `pip install "paraencoder[all]"` |
+| Windows/Linux desktop GUI (Office and verify included) | `pip install --upgrade "paraencoder[gui]"` |
+| Desktop GUI plus all optional tools | `pip install --upgrade "paraencoder[all,gui]"` |
 
-**Android / Termux:** if pip is compiling lxml, first try `pkg install python-lxml`, then install the Office extra. The API extra can require a Rust build on Android; you do not need it for ordinary document conversion.
+**Android / Termux:** if pip is compiling lxml, first try `pkg install python-lxml`, then install the Office extra. The API extra can require a Rust build on Android; you do not need it for ordinary document conversion. The `all` extra intentionally excludes the Qt desktop GUI; use the base or Office extra in Termux.
 
 ## Guided interactive mode — no commands to memorize
 
@@ -185,3 +187,44 @@ All features are free. If ParaEncoder helps you, [Buy Me a Coffee](https://buyme
 Long file operations now show actual phases and an activity indicator on terminal stderr. Batch progress reports processed-file count and real completion percentage (including skipped/failed files); it does not estimate intra-file conversion progress. Machine-readable stdout and redirected stderr remain free of progress animation.
 
 LibreOffice Calc `.ods` and Impress `.odp` now support read-only `verify`, `quality`, and `review` via CLI, guided mode, and REST API. Native ODF ZIP/XML verification is bounded and does not rewrite files or execute formulas/scripts. ODS locates stored non-formula cell paragraphs/string values by sheet and stored XML cell index; ODP identifies slide paragraphs and notes. ODS/ODP conversion, preview conversion and batch conversion are **not** supported yet. Existing 72 conversion extensions remain supported.
+
+## Desktop GUI (v0.4.0)
+
+ParaEncoder now offers three interfaces: direct commands (`para convert`), the existing guided CLI (`para`), and a local desktop UI (`para --gui`, `para gui`, `para-gui`, or G in the startup menu).
+
+On Windows/Linux, install the desktop extra from PyPI with `python -m pip install --upgrade "paraencoder[gui]"` and run `para-gui`. To include the optional REST API as well, install `"paraencoder[all,gui]"`. The GUI extra already includes Office and localization verification dependencies; `[all]` is deliberately non-GUI. The base install stays Qt-free. Termux users should continue using the existing command and guided modes.
+
+The GUI supports text conversion, file preview/verify/review/quality, file and folder conversion, and truthful progress. Local files are not uploaded, and conversion uses the existing safe handlers. The GUI cannot replace the input; it asks before replacing an existing separate output.
+
+
+### Force Zawgyi and language selection
+
+In the desktop GUI, **Force Zawgyi** is checked by default for text and file conversion; in Guided mode it is the default selection for a file, dry-run preview or pasted text. Use it only if you know the entire input is Zawgyi Burmese. It bypasses automatic detection and may corrupt valid Unicode, mixed or ethnic-language text. Uncheck Force in the GUI or choose **Auto** in Guided mode when uncertain. Preview the file using the same choice before converting. Batch, direct CLI and REST API continue to use automatic detection unless force is explicitly requested.
+
+The desktop interface can switch between English and မြန်မာ without changing input or output content. See Help, About and Settings for official links, privacy details and local preferences.
+
+
+### Bundled desktop fonts
+
+The desktop GUI uses Myanmar Para Mono 0.01 Regular locally for both English and မြန်မာ. Qt registers the packaged TTF only inside this application with a graceful fallback; no system font is installed. Myanmar Para Mono 0.01 Regular/Bold, Pyidaungsu 2.5.3 Regular and Noto Sans Myanmar 2.107 Regular TTFs are bundled unmodified with their OFL 1.1 notices under `para/assets/fonts`.
+
+Office output font settings are separate. Automatic uses the existing device font inventory, preferring an installed Pyidaungsu where verified. A user may explicitly select a packaged font with an availability warning: DOCX, XLSX, PPTX and ODT reference font family names and do not embed these fonts. Install the selected font separately on computers where the result will be opened. Microsoft Myanmar Text is available only when system-installed and is not redistributed. See the Font Settings panel and local licenses.
+
+Help includes a **Full Help** button opening the official website in the selected language only when clicked. On Windows, the desktop process sets an application identity and uses its own packaged icon. An existing pinned launcher may need to be unpinned and re-pinned after installation; the pip-generated executable itself may retain the Python file icon.
+
+
+### Manual font installation
+
+Desktop **Settings → Font downloads and manual installation** lists official source links individually for Myanmar Para Mono, Noto Sans Myanmar and Pyidaungsu. **Open bundled TTF** opens the locally packaged original font in the OS's default font viewer (offline); only you decide whether to install it. On Windows, choose Install in the font viewer if desired, then refresh the installed font status and restart Office apps if necessary. ParaEncoder's app-local font registration is distinct from OS installation, and no fonts are automatically installed. Microsoft Myanmar Text is system-only.
+
+
+### First desktop launch
+
+Read the Terms of Use and Privacy Policy in English or မြန်မာ, then explicitly acknowledge and accept both notices to open the desktop workspace. Decline or close to exit. The accepted policy version is saved in local desktop preferences only; a changed policy prompts again. Review both documents anytime in Help/About. No account, upload, or network request is required for this notice. The MIT license rights remain unchanged; direct CLI, Guided mode and REST API are not gated.
+
+### Live pasted-text conversion
+
+The Text tab offers **Auto convert** (off by default). Enable it to update the result after a short pause while typing or pasting. It uses the current selected mode only for likely Zawgyi detected by the heuristic. Detection is not a guarantee. Likely Unicode, mixed, uncertain and non-Myanmar text is not forced automatically; an inline notice explains. Green marks likely Unicode deliberately left unchanged, amber indicates caution and red indicates an actual conversion error. In live Auto convert mode, Convert is disabled for likely Unicode or non-Myanmar text until the input changes or Auto convert is disabled. Manual Force asks for confirmation for likely Unicode or uncertain/mixed input. Input is never modified and the app never reads the clipboard unless you paste. For large text or any file/folder, use existing manual workflows. Close the running ParaEncoder GUI before installing an updated wheel on Windows.
+
+
+The desktop Settings panel also offers an independent **Interface font** choice. Myanmar Para Mono is the default; select bundled Pyidaungsu, bundled Noto Sans Myanmar, or Myanmar Text if already installed system-wide. The interface updates locally and remembers your choice on restart and through language switching. Changing interface fonts does not change the selected Office output font or input/result content. The brand title keeps its original Myanmar Para Mono Bold face.

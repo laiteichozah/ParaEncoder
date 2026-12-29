@@ -24,7 +24,7 @@ An overall detection label can be zawgyi, unicode or unknown. Mixed input may re
 Install optional dependencies and start the server:
 
 ```sh
-pip install "paraencoder[all]"
+pip install "paraencoder[all]"  # Includes all non-GUI optional tools.
 para serve --port 8000
 ```
 

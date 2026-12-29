@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.4.0]
+
+- Add the optional local PySide6 desktop GUI for Windows/Linux with English and မြန်မာ, text and file conversion, preview/verify/quality/manual review, batch workflow, progress, Help, About and Settings. Launch with `para-gui`, `para --gui`, `para gui` or G in the interactive startup menu. Base, Office and all non-GUI installations remain Qt-free.
+- Add first-launch English/မြန်မာ Terms of Use and Privacy Policy with explicit unchecked consent, local policy-version acknowledgement and read-only review from Help/About. Direct CLI, Guided mode and REST API do not require acceptance. Local conversion remains offline, with no document upload or conversion telemetry.
+- Make Force Zawgyi the default for desktop single-text/file and Guided single-file/text/preview selection. Preserve explicit warning and manual preflight confirmation for likely Unicode, mixed or uncertain pasted text. Direct CLI, batch and API retain automatic detection by default; select Force only for confirmed full Zawgyi Burmese.
+- Add opt-in local debounced live text conversion; leave likely Unicode, uncertain/mixed and non-Myanmar text unchanged rather than force-converting. Text status uses green for likely Unicode deliberately left unchanged, amber for caution and red for failed conversion.
+- Include original verified Myanmar Para Mono Regular/Bold 0.01, Pyidaungsu 2.5.3 and Noto Sans Myanmar 2.107 under OFL 1.1 for app-local rendering. Interface font settings are independent from Office output fonts. Myanmar Text remains system-only; no automatic OS font installation, font embedding or download.
+- Add individual official font download links, offline bundled-TTF opening and installed font status refresh. Keep the Para Mono Bold brand heading, dedicated application icon and Windows process identity.
+- Preserve original file safety, explicit overwrite confirmation, optional local history, all existing conversion handlers, formula preservation, script-aware fonts and verification-only ODS/ODP support. Author metadata is Laitei; MIT/OFL terms and historical copyright notices remain unchanged.
+
 ## [0.3.0] - 2026-12-28
 
 - Add script-aware Office font selection, preferring installed Pyidaungsu, configurable local preferences, compatible non-Myanmar typefaces and per-operation CLI/API overrides.

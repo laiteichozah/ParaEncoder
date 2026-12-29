@@ -8,11 +8,20 @@ ParaEncoder is designed for Burmese Zawgyi-to-Unicode conversion only. Other Mya
 pip install paraencoder
 ```
 
-For Office documents and all optional tools:
+For Office documents and all non-GUI optional tools:
 
 ```sh
 pip install "paraencoder[all]"
 ```
+
+For the Windows/Linux desktop GUI (Office and verify dependencies included):
+
+```sh
+python -m pip install --upgrade "paraencoder[gui]"
+para-gui
+```
+
+Use `paraencoder[all,gui]` for the desktop GUI plus every optional tool. `[all]` excludes Qt intentionally; Termux and servers should use base, Office, verify or API extras as needed. On first desktop launch, choose English or မြန်မာ and read both Terms of Use and Privacy Policy, then explicitly acknowledge and accept. The app saves the policy version locally. Help and About allow re-reading. The GUI-specific gate does not apply to the CLI/API.
 
 For confidential Office files, install locally instead of uploading documents to a website or server. Local conversion does not transmit your files. Third-party hosts may collect input.
 

@@ -38,11 +38,11 @@ def note(label, value, kind='label'):
     print(('  '+style(label+':',kind)+' ' if label else prefix)+lines[0])
     for line in lines[1:]:print(' '*len(prefix)+line)
 
-def menu(title, options, default=''):
+def menu(title, options, default='', *, default_label='[recommended]'):
     heading(title)
     for number,label in options.items():
         mark='  '+style(f'{number:>2}', 'number' if number!='0' else 'muted')+'  '
-        suffix='  '+style('[recommended]','good') if number==default else ''
+        suffix='  '+style(default_label,'good' if default_label=='[recommended]' else 'warning') if number==default else ''
         print(mark+safe_text(label)+suffix)
     print("  "+style(" Q","warning")+"  Quit ParaEncoder (confirmation required)")
     print()
@@ -50,7 +50,7 @@ def menu(title, options, default=''):
 def language_scope():
     heading('Guide notes')
     note('Language','Burmese Zawgyi → Unicode only.')
-    note('Manual review','Uncertain Shan, Mon, Karen and other Myanmar-script text is preserved.','warning')
+    note('Manual review','Auto preserves uncertain Shan, Mon, Karen and other Myanmar-script text; Force is only for confirmed full Zawgyi Burmese.','warning')
     note('Safe output','The original input is protected; existing output requires confirmation.')
 
 def guided_help():
@@ -60,6 +60,7 @@ def guided_help():
     note('3','Preview conversion only. Optional before/after samples and JSON reports.')
     note('4','Preview or convert a folder. Existing output files are skipped.')
     note('5','Paste a Burmese text line to detect and convert it.')
+    note('Conversion mode','Files, previews and pasted text offer Force Zawgyi (default; confirmed full Zawgyi Burmese only) or Auto (for uncertain, mixed, Unicode or ethnic-language text). Force can corrupt valid text. Batch uses Auto.','warning')
     note('6','Find instructions and the local REST API guide.')
     note('7','View project credits, links, language scope and privacy.')
     note('8','Show this help.')

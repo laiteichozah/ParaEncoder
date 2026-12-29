@@ -34,15 +34,29 @@ def ask(prompt: str, default: str="", *, show_default=True) -> str:
             continue
         return answer or default
 
-def choose(prompt,options,default=""):
+def choose(prompt,options,default="",*,default_label="[recommended]"):
     while True:
-        menu(prompt,options,default)
+        menu(prompt,options,default,default_label=default_label)
         answer=ask("Choose",default).lower()
         if answer in options:return answer
         print(style("Invalid choice.","warning"))
 
 def yes(prompt,default=False):
     return ask(prompt+" [Y/n]" if default else prompt+" [y/N]","y" if default else "n",show_default=False).lower() in ("y","yes")
+
+def choose_conversion_mode():
+    """Select force for confirmed legacy files only; no headless defaults change."""
+    note("Important","Force Zawgyi bypasses automatic detection. Only use it for confirmed full Zawgyi Burmese. Choose Auto for uncertain, mixed, Unicode, or ethnic-language text; Force can corrupt valid text.","warning")
+    action=choose("Conversion mode",{
+        "1":"Force Zawgyi (confirmed full Zawgyi Burmese only)",
+        "2":"Auto (preserve uncertain and Unicode text)",
+        "0":"Back",
+    },"1",default_label="[default; confirmed Zawgyi only]")
+    if action=="0":return None
+    force=action=="1"
+    note("Selected mode","Force Zawgyi" if force else "Auto")
+    return force
+
 
 def clean_path(value, *, resolve=True, sibling_of=None):
     value=value.strip()
@@ -266,13 +280,15 @@ def guided():
                         progress.phase("Analyzing file")
                         report=verify_file(str(src))
                     show_report(report);maybe_report(report);continue
+                force=choose_conversion_mode()
+                if force is None:continue
                 show_text=yes("Show short before/after samples?",False)
                 with ProgressDisplay("Preview") as progress:
-                    report=preview_file(str(src),show_text=show_text,progress=progress.phase)
+                    report=preview_file(str(src),force=force,show_text=show_text,progress=progress.phase)
                 show_report(report);maybe_report(report)
                 if action=="3":continue
                 if report["changed_units"]==0:
-                    note("Result","Nothing to convert automatically; original file unchanged.","good");continue
+                    note("Result","Nothing to convert in the selected mode; original file unchanged.","good");continue
                 display_notice()
                 if src.suffix.lower() not in {".txt",".text",".log",".md",".rst",".asc",".docx",".xlsx",".xlsm",".odt",".pptx"}:
                     print("Structured/source files may contain keys or program code. Review preview carefully; conversion treats text literally.")
@@ -283,7 +299,7 @@ def guided():
                 dest, overwrite=selected
                 dest.parent.mkdir(parents=True,exist_ok=True)
                 with ProgressDisplay("Conversion") as progress:
-                    convert_file(input_path=str(src),output_path=str(dest),overwrite=overwrite,progress=progress.phase)
+                    convert_file(input_path=str(src),output_path=str(dest),assume_zawgyi=force,overwrite=overwrite,progress=progress.phase)
                     progress.phase("Checking Unicode quality")
                     quality=quality_check(str(dest))
                 heading("Conversion complete")
@@ -311,10 +327,12 @@ def guided():
                 text=ask("Paste a line of Burmese text")
                 if not text:continue
                 note("Detected",detect_encoding(text))
+                force=choose_conversion_mode()
+                if force is None:continue
                 display_notice()
                 with ProgressDisplay("Conversion") as progress:
                     progress.phase("Converting pasted text")
-                    converted=zg_to_unicode(text)
+                    converted=zg_to_unicode(text,force=force)
                 note("Converted text",converted,"good")
             elif action=="6":
                 heading("Local REST API")
@@ -383,9 +401,12 @@ def interactive_main():
     show_dependencies()
     try:
         while True:
-            mode=choose("Choose usage mode",{"1":"Command-line mode","2":"Guided interactive mode","3":"Dependency status / setup","0":"Quit"},"2")
+            mode=choose("Choose usage mode",{"1":"Command-line mode","2":"Guided interactive mode","g":"Desktop GUI (Windows/Linux)","3":"Dependency status / setup","0":"Quit"},"2")
             if mode=="0":return 0
             if mode=="1":command_mode()
+            elif mode=="g":
+                from para.gui import launch
+                launch()
             elif mode=="3":dependency_menu()
             else:guided()
     except (QuitMenu,KeyboardInterrupt,EOFError):
