@@ -1,9 +1,6 @@
 name: Publish ParaEncoder to PyPI
 on:
   workflow_dispatch:
-  push:
-    branches: ['main']
-    paths: ['.github/workflows/publish.yml']
 permissions:
   contents: read
 jobs:
@@ -170,7 +167,7 @@ jobs:
           PY
 
   publish:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Publish validated ParaEncoder 0.4.0 Qt fix')
+    if: github.ref == 'refs/heads/main'
     needs: [build, gui-tests, installed-wheel-headless, installed-wheel-desktop]
     runs-on: ubuntu-latest
     environment:
