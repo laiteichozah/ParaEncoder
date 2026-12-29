@@ -1,0 +1,92 @@
+name: Publish verified ParaEncoder 0.4.0 GitHub release
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-040.yml']
+permissions:
+  contents: read
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Create verified ParaEncoder 0.4.0 GitHub release once'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: laiteichozah/ParaEncoder
+      RELEASE_SHA: 40b76c25be0ebc91d50a7172b2faa0658c017b79
+    steps:
+      - name: Download and verify the public PyPI distributions
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib, json, pathlib, urllib.request
+          p = pathlib.Path('dist')
+          p.mkdir()
+          result = json.load(urllib.request.urlopen('https://pypi.org/pypi/paraencoder/0.4.0/json', timeout=30))
+          assert result['info']['version'] == '0.4.0'
+          assert result['info']['author'] == 'Laitei'
+          expected = {
+              'paraencoder-0.4.0-py3-none-any.whl': 'f8a9bede9ec5064474d8399d37f53eb4772ca7cf0284bdcad3e36f4f1d6e53d1',
+              'paraencoder-0.4.0.tar.gz': '2e152a274f52382b7efdbdefaa808985631057f2ced69216f27ed32e842128cb',
+          }
+          assert {x['filename'] for x in result['urls']} == set(expected)
+          for item in result['urls']:
+              name = item['filename']
+              assert item['digests']['sha256'] == expected[name]
+              with urllib.request.urlopen(item['url'], timeout=60) as response:
+                  data = response.read()
+              assert hashlib.sha256(data).hexdigest() == expected[name]
+              (p / name).write_bytes(data)
+              print(name, expected[name])
+          PY
+      - name: Create the exact release only if absent
+        run: |
+          set -euo pipefail
+          if gh release view v0.4.0 --repo "$GH_REPO" >/dev/null 2>&1; then
+            echo "Release already exists; refusing duplicate."
+            exit 1
+          fi
+          tag=$(git ls-remote "https://github.com/$GH_REPO.git" refs/tags/v0.4.0 'refs/tags/v0.4.0^{}')
+          if [ -n "$tag" ]; then
+            target=$(printf '%s\n' "$tag" | tail -1 | awk '{print $1}')
+            test "$target" = "$RELEASE_SHA"
+          fi
+          cat > RELEASE-NOTES.md <<'NOTES'
+          ## ParaEncoder 0.4.0
+
+          Developed by **Laitei** — [laitei.dev](https://laitei.dev/paraencoder).
+
+          This release adds a bilingual, optional desktop GUI while preserving the local CLI, interactive and REST API workflows.
+
+          ### What's new
+          - English / မြန်မာ GUI, first-run local Terms of Use and Privacy Policy, and accessible Help and Settings.
+          - Opt-in automatic text conversion with conservative detection, unchanged Unicode and mixed/uncertain text, and explicit Force confirmation.
+          - Myanmar Para Mono as the default interface font, with separate interface and Office font choices.
+          - File preview, quality checks, batch progress, output safeguards and existing spreadsheet formula preservation.
+          - Corrected Qt worker lifetime and thread cleanup, verified in the Linux release CI. All 309 regression tests and installed-wheel smoke checks passed.
+
+          ### မြန်မာ
+          - English / မြန်မာ GUI အသစ်၊ စတင်အသုံးပြုချိန် Terms of Use နှင့် Privacy Policy ကို စက်တွင်းတွင်သာ လက်ခံမှတ်တမ်းတင်ခြင်း။
+          - အလိုအလျောက်စာပြောင်းခြင်းကို ဖွင့်ပိတ်နိုင်ပြီး Unicode ဖြစ်ပြီးသားနှင့် မသေချာသောစာများကို မပြောင်းလဲဘဲ ထိန်းထားခြင်း။
+          - Myanmar Para Mono ကို မူလ interface font အဖြစ် အသုံးပြုထားပြီး Office output font နှင့် သီးခြားရွေးချယ်နိုင်ခြင်း။
+          - ဖိုင်မူရင်းကို ထိန်းသိမ်းခြင်း၊ preview၊ batch progress နှင့် အရည်အသွေးစစ်ဆေးခြင်း။
+          - Qt background thread အမှားကို ပြင်ဆင်ပြီး စမ်းသပ်ချက် 309 ခုလုံးနှင့် package install စမ်းသပ်ချက်များ အောင်မြင်ခြင်း။
+
+          ### Install
+          ```powershell
+          python -m pip install --upgrade "paraencoder[all,gui]"
+          para-gui
+          ```
+
+          [PyPI 0.4.0](https://pypi.org/project/paraencoder/0.4.0/) · [Release CI](https://github.com/laiteichozah/ParaEncoder/actions/runs/52486938919)
+
+          The attached distributions are byte-for-byte the verified PyPI artifacts:
+          - Wheel SHA256: `f8a9bede9ec5064474d8399d37f53eb4772ca7cf0284bdcad3e36f4f1d6e53d1`
+          - Source SHA256: `2e152a274f52382b7efdbdefaa808985631057f2ced69216f27ed32e842128cb`
+
+          ParaEncoder is designed primarily for Myanmar Zawgyi to Unicode. Detection is not infallible; review the output and keep original documents. ODS/ODP are verification-only. Conversion runs locally.
+          NOTES
+          gh release create v0.4.0 dist/paraencoder-0.4.0-py3-none-any.whl dist/paraencoder-0.4.0.tar.gz --repo "$GH_REPO" --target "$RELEASE_SHA" --title 'ParaEncoder v0.4.0' --notes-file RELEASE-NOTES.md
+          gh release view v0.4.0 --repo "$GH_REPO" --json tagName,url,assets
